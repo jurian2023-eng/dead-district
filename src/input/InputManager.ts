@@ -16,6 +16,8 @@ export interface PointerLike {
  * - Each stick is bound to one pointerId -> true simultaneous multitouch.
  * - Browser gestures (scroll, pinch, double-tap zoom, context menu, callout) are suppressed.
  */
+export type InputAction = 'pause' | 'reload' | 'debug' | 'confirm' | 'swap' | 'card1' | 'card2' | 'card3';
+
 export class InputManager {
   readonly keys = new Set<string>();
   readonly left = new VirtualJoystick(60, 0.12);
@@ -28,7 +30,8 @@ export class InputManager {
   viewportWidth = 1;
   fireThreshold = 0.35;
   enabled = false;
-  onAction?: (a: 'pause' | 'reload' | 'debug' | 'confirm') => void;
+  onAction?: (a: InputAction) => void;
+  private lastWheel = 0;
   private el: HTMLElement | null = null;
 
   setViewportWidth(w: number): void {
@@ -46,6 +49,18 @@ export class InputManager {
     window.addEventListener('keydown', (e) => this.keyDown(e));
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.releaseAll());
+    // mouse wheel switches weapons (rate limited – trackpads fire many wheel events)
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.enabled || Math.abs(e.deltaY) < 4) return;
+        const now = performance.now();
+        if (now - this.lastWheel < 280) return;
+        this.lastWheel = now;
+        this.onAction?.('swap');
+      },
+      { passive: true },
+    );
     // gesture suppression
     const prevent = (e: Event) => e.preventDefault();
     // Block scroll/zoom gestures on the play field, but never on UI controls: preventing
@@ -115,6 +130,12 @@ export class InputManager {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') this.onAction?.('pause');
     else if (e.code === 'KeyR') this.onAction?.('reload');
+    else if (e.code === 'KeyQ' || e.code === 'Tab') {
+      e.preventDefault();
+      this.onAction?.('swap');
+    } else if (e.code === 'Digit1' || e.code === 'Numpad1') this.onAction?.('card1');
+    else if (e.code === 'Digit2' || e.code === 'Numpad2') this.onAction?.('card2');
+    else if (e.code === 'Digit3' || e.code === 'Numpad3') this.onAction?.('card3');
     else if (e.code === 'F3' || e.code === 'Backquote') {
       e.preventDefault();
       this.onAction?.('debug');

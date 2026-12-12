@@ -18,6 +18,11 @@ export class Effects {
   private decalNext = 0;
   private tracers: THREE.InstancedMesh;
   readonly muzzleLight: THREE.PointLight;
+  /** expanding ground shock rings (boss slam, pickups, level-up) */
+  private rings: THREE.InstancedMesh;
+  private ringData = new Float32Array(8 * 5); // x, z, radius, life, maxLife
+  private ringNext = 0;
+  private ringCol: THREE.Color[] = Array.from({ length: 8 }, () => new THREE.Color());
   private muzzleT = 0;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -51,7 +56,26 @@ export class Effects {
     this.tracers.count = 0;
     this.tracers.frustumCulled = false;
     this.muzzleLight = new THREE.PointLight(0xffa850, 0, 9, 1.8);
-    this.group.add(this.particles, this.decals, this.tracers, this.muzzleLight);
+    this.rings = new THREE.InstancedMesh(
+      new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+      8,
+    );
+    this.rings.count = 8;
+    this.rings.frustumCulled = false;
+    for (let i = 0; i < 8; i++) {
+      this.rings.setMatrixAt(i, this.hidden);
+      this.rings.setColorAt(i, this.c.set(0xffffff));
+    }
+    this.group.add(this.particles, this.decals, this.tracers, this.muzzleLight, this.rings);
+  }
+
+  /** Expanding ground ring (shockwave / pickup feedback). */
+  ring(x: number, z: number, radius: number, color: number, life = 0.45): void {
+    const i = this.ringNext;
+    this.ringNext = (this.ringNext + 1) % 8;
+    this.ringData.set([x, z, radius, life, life], i * 5);
+    this.ringCol[i].set(color);
   }
 
   burst(x: number, y: number, z: number, dirX: number, dirZ: number, count: number, color: number, speed: number, size = 0.07): void {
@@ -95,13 +119,20 @@ export class Effects {
     this.decals.instanceMatrix.needsUpdate = true;
   }
 
-  muzzle(x: number, z: number): void {
+  muzzle(x: number, z: number, strength = 1): void {
     this.muzzleLight.position.set(x, 1.4, z);
     this.muzzleT = 0.06;
+    this.muzzleStrength = strength;
   }
+  private muzzleStrength = 1;
 
   clear(): void {
     this.pLife.fill(0);
+    for (let i = 0; i < 8; i++) {
+      this.ringData[i * 5 + 3] = 0;
+      this.rings.setMatrixAt(i, this.hidden);
+    }
+    this.rings.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < this.cap; i++) this.particles.setMatrixAt(i, this.hidden);
     for (let i = 0; i < 64; i++) this.decals.setMatrixAt(i, this.hidden);
     this.particles.instanceMatrix.needsUpdate = this.decals.instanceMatrix.needsUpdate = true;
@@ -149,7 +180,28 @@ export class Effects {
     // muzzle light
     if (this.muzzleT > 0) {
       this.muzzleT -= dt;
-      this.muzzleLight.intensity = Math.max(0, this.muzzleT / 0.06) * 30;
+      this.muzzleLight.intensity = Math.max(0, this.muzzleT / 0.06) * 30 * this.muzzleStrength;
     } else this.muzzleLight.intensity = 0;
+    // shock rings
+    let ringsDirty = false;
+    for (let i = 0; i < 8; i++) {
+      const o = i * 5;
+      if (this.ringData[o + 3] <= 0) continue;
+      this.ringData[o + 3] -= dt;
+      ringsDirty = true;
+      if (this.ringData[o + 3] <= 0) {
+        this.rings.setMatrixAt(i, this.hidden);
+        continue;
+      }
+      const k = 1 - this.ringData[o + 3] / this.ringData[o + 4];
+      const r = this.ringData[o + 2] * (0.25 + 0.75 * Math.sqrt(k));
+      this.m.makeScale(r, 1, r).setPosition(this.ringData[o], 0.08, this.ringData[o + 1]);
+      this.rings.setMatrixAt(i, this.m);
+      this.rings.setColorAt(i, this.c.copy(this.ringCol[i]).multiplyScalar(1 - k)); // additive: darker = fainter
+    }
+    if (ringsDirty) {
+      this.rings.instanceMatrix.needsUpdate = true;
+      if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
+    }
   }
 }

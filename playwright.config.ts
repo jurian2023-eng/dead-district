@@ -27,14 +27,14 @@ export default defineConfig({
     {
       name: 'chromium-desktop',
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 }, launchOptions: { args: ['--use-gl=angle', '--ignore-gpu-blocklist'] } },
-      testMatch: /(desktop|screenshots|occlusion)\.spec\.ts/,
+      testMatch: /(desktop|screenshots|occlusion|phase02)\.spec\.ts/,
     },
     { name: 'chromium-public-build', use: { browserName: 'chromium', baseURL: SUB, viewport: { width: 1280, height: 720 } }, testMatch: /public\.spec\.ts/ },
-    { name: 'emulated-iphone-landscape', use: { ...devices['iPhone 13 landscape'], browserName: 'chromium' }, testMatch: /(mobile|occlusion)\.spec\.ts/ },
+    { name: 'emulated-iphone-landscape', use: { ...devices['iPhone 13 landscape'], browserName: 'chromium' }, testMatch: /(mobile|occlusion|phase02-touch)\.spec\.ts/ },
     { name: 'emulated-ipad-landscape', use: { ...devices['iPad (gen 7) landscape'], browserName: 'chromium' }, testMatch: /mobile\.spec\.ts/ },
     { name: 'emulated-android-landscape', use: { ...devices['Pixel 7 landscape'], browserName: 'chromium' }, testMatch: /mobile\.spec\.ts/ },
-    { name: 'webkit-desktop', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 720 } }, testMatch: /webkit\.spec\.ts/ },
-    { name: 'webkit-iphone-landscape', use: { ...devices['iPhone 13 landscape'] }, testMatch: /(webkit|occlusion)\.spec\.ts/ },
+    { name: 'webkit-desktop', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 720 } }, testMatch: /(webkit|phase02)\.spec\.ts/ },
+    { name: 'webkit-iphone-landscape', use: { ...devices['iPhone 13 landscape'] }, testMatch: /(webkit|occlusion|phase02-touch)\.spec\.ts/ },
     { name: 'webkit-public-build', use: { ...devices['iPhone 13 landscape'], baseURL: SUB }, testMatch: /public\.spec\.ts/ },
   ],
 });

@@ -24,10 +24,22 @@
       <div id="hud" class="hidden">
         <div class="hud-tl">
           <div class="hp"><div class="hp-fill" id="hp-fill"></div><span id="hp-text">100</span></div>
+          <div class="xp-row">
+            <div class="lvl" id="lvl">1</div>
+            <div class="xp"><div class="xp-fill" id="xp-fill"></div></div>
+          </div>
+          <div class="boosts" id="boosts">
+            <span class="boost dmg hidden" id="boost-dmg">DMG ×1.5 <b>12</b></span>
+            <span class="boost spd hidden" id="boost-speed">SPEED <b>10</b></span>
+          </div>
         </div>
         <div class="hud-tc">
           <div id="timer">5:00</div>
           <div class="sub" id="wave-label">SURVIVE</div>
+          <div class="bossbar hidden" id="bossbar">
+            <div class="boss-name">THE BUTCHER</div>
+            <div class="boss-hp"><div class="boss-fill" id="boss-fill"></div></div>
+          </div>
         </div>
         <div class="hud-tr">
           <div class="kills"><span id="kills">0</span><small>KILLS</small></div>
@@ -35,7 +47,11 @@
           <button class="icon-btn" id="btn-pause" aria-label="Pause">II</button>
         </div>
         <div class="hud-bc">
-          <div class="ammo"><span id="ammo">14</span><small id="weapon-name">M-19 SIDEARM</small></div>
+          <button class="weapon-btn" id="btn-weapon" aria-label="Switch weapon">
+            <span class="w-name" id="weapon-name">M-19 SIDEARM</span>
+            <span class="ammo"><span id="ammo">14</span><small id="reserve">/ ∞</small></span>
+            <span class="w-next" id="weapon-next"></span>
+          </button>
           <div class="reload" id="reload"><div id="reload-fill"></div></div>
         </div>
       </div>
@@ -94,10 +110,20 @@
         </div>
       </section>
 
+      <section id="levelup" class="screen hidden">
+        <div class="levelup-panel">
+          <h2 class="lu-title">LEVEL UP <span id="lu-level">2</span></h2>
+          <p class="lu-sub" id="lu-sub">Choose an upgrade</p>
+          <div class="cards" id="cards"></div>
+        </div>
+      </section>
+
       <section id="result" class="screen hidden">
-        <div class="panel">
+        <div class="panel result-panel">
           <h2 id="result-title">YOU DIED</h2>
+          <p class="result-sub" id="result-sub"></p>
           <table class="stats" id="result-stats"></table>
+          <div class="chips" id="result-upgrades"></div>
           <p class="newbest" id="result-best"></p>
           <button class="btn primary" id="btn-retry">PLAY AGAIN</button>
           <button class="btn" id="btn-menu">MENU</button>

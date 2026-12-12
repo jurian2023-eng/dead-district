@@ -81,6 +81,13 @@ export class CameraRig {
     this.ground.constant = -y;
     return this.ray.ray.intersectPlane(this.ground, this.hit);
   }
+
+  /** World point → CSS pixel position (used by tests to aim at moving targets with the real mouse). */
+  worldToScreen(x: number, y: number, z: number, w: number, h: number): { x: number; y: number } {
+    const v = this.proj.set(x, y, z).project(this.camera);
+    return { x: (v.x + 1) * 0.5 * w, y: (1 - v.y) * 0.5 * h };
+  }
+  private proj = new THREE.Vector3();
 }
 
 /** Camera distance factor by CSS viewport size: 1 on desktop/tablet, down to 0.84 on small phones. */

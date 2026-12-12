@@ -126,7 +126,7 @@ export const BOSS = {
   chargeSpeed: 12,
   chargeMaxTime: 1.2,
   chargeLength: 14.4, // speed × max time (telegraph length)
-  chargeWidth: 2.2,
+  chargeWidth: 3.4, // drawn lane = real contact width: 2 × (boss 1.05 + player 0.4 + 0.25)
   chargeDamage: 28,
   chargeRecover: 1.0, // stands still afterwards – punish window
   roarWindup: 0.9,

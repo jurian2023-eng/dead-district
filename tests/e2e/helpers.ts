@@ -12,12 +12,12 @@ export interface DDState {
   fps: number;
 }
 
-export async function boot(page: Page, errors: string[] = []): Promise<string[]> {
+export async function boot(page: Page, errors: string[] = [], path = '/'): Promise<string[]> {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await page.goto('/');
+  await page.goto(path);
   await page.waitForFunction(() => !!window.__DD__, null, { timeout: 45_000 });
   await expect(page.locator('#menu')).toBeVisible();
   return errors;

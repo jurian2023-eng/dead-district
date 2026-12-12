@@ -228,7 +228,7 @@ export class EnemyManager {
       if (!zb.attackHit && zb.stateTime >= t.windup) {
         zb.attackHit = true;
         if (player.alive && distP <= reach + 0.35) this.hurtPlayer(player, t.damage);
-        this.events.emit('zombieAttack', { x: zb.x, z: zb.z });
+        this.events.emit('zombieAttack', { x: zb.x, z: zb.z, kind: t.id });
       }
       if (zb.stateTime >= t.windup + 0.35) {
         zb.state = 'chase';

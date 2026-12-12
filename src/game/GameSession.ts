@@ -47,6 +47,8 @@ export type RoundPhase = 'survival' | 'bossIntro' | 'boss' | 'bossDown';
 
 /** score bonus for beating THE BUTCHER (special reward, see also SaveData.stats.bossKills) */
 export const BOSS_REWARD_SCORE = 5000;
+/** auto-aim switches from the boss to another zombie only if that one is closer than this (m) */
+export const AUTO_AIM_THREAT_R = 3.5;
 
 /**
  * Headless gameplay simulation: owns world collision, navigation, player, enemies, projectiles,
@@ -469,6 +471,12 @@ export class GameSession {
         bestD = d;
         best = zb;
       }
+    }
+    // boss priority: auto-aim focuses the Butcher unless something is already in the player's face
+    const b = this.boss;
+    if (b && b.alive && best !== b && bestD > AUTO_AIM_THREAT_R * AUTO_AIM_THREAT_R) {
+      const dx = b.x - p.x, dz = b.z - p.z;
+      if (dx * dx + dz * dz < range * range && this.world.hasLineOfSight(p.x, p.z, b.x, b.z)) return b;
     }
     return best;
   }

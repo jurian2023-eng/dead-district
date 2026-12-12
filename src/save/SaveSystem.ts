@@ -10,7 +10,7 @@ export interface Settings {
 export interface SaveData {
   version: 1;
   settings: Settings;
-  stats: { runs: number; totalKills: number; bestTime: number; bestKills: number; bestScore: number; wins: number };
+  stats: { runs: number; totalKills: number; bestTime: number; bestKills: number; bestScore: number; wins: number; bossKills: number; bestLevel: number };
 }
 
 export interface StorageLike {
@@ -24,7 +24,7 @@ export function defaultSave(): SaveData {
   return {
     version: 1,
     settings: { quality: 'auto', autoFire: false, sound: true, showFps: false },
-    stats: { runs: 0, totalKills: 0, bestTime: 0, bestKills: 0, bestScore: 0, wins: 0 },
+    stats: { runs: 0, totalKills: 0, bestTime: 0, bestKills: 0, bestScore: 0, wins: 0, bossKills: 0, bestLevel: 0 },
   };
 }
 
@@ -87,12 +87,14 @@ export class SaveSystem {
   }
 
   /** Record a finished run; returns which personal bests were beaten. */
-  recordRun(r: { time: number; kills: number; score: number; survived: boolean }): { time: boolean; kills: boolean; score: boolean } {
+  recordRun(r: { time: number; kills: number; score: number; survived: boolean; bossDefeated?: boolean; level?: number }): { time: boolean; kills: boolean; score: boolean } {
     const s = this.data.stats;
     const nb = { time: r.time > s.bestTime, kills: r.kills > s.bestKills, score: r.score > s.bestScore };
     s.runs++;
     s.totalKills += r.kills;
     if (r.survived) s.wins++;
+    if (r.bossDefeated) s.bossKills++;
+    if ((r.level ?? 0) > s.bestLevel) s.bestLevel = r.level ?? 0;
     if (nb.time) s.bestTime = r.time;
     if (nb.kills) s.bestKills = r.kills;
     if (nb.score) s.bestScore = r.score;

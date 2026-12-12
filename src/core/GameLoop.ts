@@ -16,6 +16,8 @@ export class GameLoop {
   private running = false;
   maxFrameDt = 0.1;
   maxStepsPerFrame = 5;
+  /** Simulation speed multiplier – test/debug builds only (automated full-round browser test). */
+  timeScale = 1;
 
   constructor(private readonly cb: LoopCallbacks, stepHz = 60) {
     this.step = 1 / stepHz;
@@ -44,14 +46,15 @@ export class GameLoop {
     this.last = now;
     if (!(frameDt > 0)) frameDt = 0;
     if (frameDt > this.maxFrameDt) frameDt = this.maxFrameDt;
-    this.acc += frameDt;
+    this.acc += frameDt * this.timeScale;
+    const maxSteps = this.maxStepsPerFrame * Math.max(1, Math.ceil(this.timeScale));
     let steps = 0;
-    while (this.acc >= this.step && steps < this.maxStepsPerFrame) {
+    while (this.acc >= this.step && steps < maxSteps) {
       this.cb.update(this.step);
       this.acc -= this.step;
       steps++;
     }
-    if (steps === this.maxStepsPerFrame) this.acc = 0;
+    if (steps === maxSteps) this.acc = 0;
     this.cb.render(this.acc / this.step, frameDt);
     return steps;
   }
