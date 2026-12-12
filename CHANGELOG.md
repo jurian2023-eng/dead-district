@@ -20,5 +20,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Touch-Twin-Stick (Multitouch), Auto-Fire, WASD + Maus, Gestenunterdrückung, Hochformat-Hinweis
 - Qualitätsstufen Low/Medium/High/Auto, adaptive Auflösung, FPS-Overlay (F3)
 - WebGL-Kontextverlust- und App-Wechsel-Behandlung
-- 65 Unit-Tests, Browser-E2E-Tests (Desktop + emulierte Mobilgeräte), Screenshots
+- 65 Unit-Tests, 29 Browser-E2E-Tests (Desktop + emulierte Mobilgeräte), Screenshots
+### Behoben (während Phase 01)
+- Menü-Buttons auf Touch-Geräten nicht antippbar (touchstart-preventDefault)
+- `wrapAngle`-Grenzfall bei ±π
+- Static-Batching-Chunks bei negativen Koordinaten (206 → 68 Meshes, ~35 % weniger Draw Calls)
 - Dokumentation: README, PROJECT_VISION, ARCHITECTURE, ROADMAP, CHANGELOG

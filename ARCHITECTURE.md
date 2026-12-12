@@ -109,9 +109,10 @@ Obergrenze abhängig von der Qualitätsstufe (70/110/150).
 
 ### Rendering
 - **MaterialLibrary:** geteilte Materialien; auf *Low* Lambert statt PBR (billigere Fragment-Shader).
-- **StaticBatcher:** alle statischen Weltteile werden pro (64-m-Chunk × Material × Schattenflags) zu
-  einem Mesh zusammengeführt → aus ~1000 Einzelobjekten werden ~320 Meshes, Frustum-Culling bleibt
-  pro Chunk wirksam.
+- **StaticBatcher:** alle statischen Weltteile werden pro (Material × Schattenflags [× optional
+  räumlicher Chunk]) zu einem Mesh zusammengeführt → aus ~1000 Einzelobjekten werden **68 Meshes**.
+  Gemessen: Chunking (64 m) ergab mehr Draw Calls als es durch Culling sparte (Low: 132 vs. 86–93),
+  daher aktuell ein einziger Chunk. Bei größeren Karten wird Chunking wieder aktiviert.
 - **ZombieRenderer:** ein `InstancedMesh` pro Körperteil (6) + Blob-Schatten → 7 Draw Calls für die
   gesamte Horde; Animation (Gehen, Ausholen, Zuschlagen, Stagger, Umfallen) wird pro Instanz auf der CPU
   als Matrix berechnet; Farbe pro Instanz (Varianten, Treffer-Blitz).
@@ -155,7 +156,8 @@ F3 bzw. „Show FPS“ blendet FPS, Frame-Zeiten, Draw Calls, Dreiecke und Rende
 | Neue Effekte | `Effects.burst()` / Events auf dem `EventBus` |
 
 ## 6. Bekannte technische Schulden
-- Draw Calls (~230 inkl. Schatten-Pass auf Medium) sind noch höher als ideal; weitere Material-
-  Konsolidierung (Texturatlas) geplant.
+- Draw Calls (gemessen: Low 86–93, Medium 137–144, High 172–191 inkl. Schatten-Pässe) sind auf
+  Medium/High noch höher als ideal; weitere Material-Konsolidierung (Texturatlas, Vertex-Farben für
+  Fahrzeuglacke) geplant.
 - Animationen sind prozedural (keine Skelett-Animation).
 - Kein Asset-/Textur-Streaming; alle Texturen werden beim Start erzeugt (~10–15 MB GPU-Speicher).

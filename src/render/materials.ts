@@ -102,10 +102,10 @@ export class MaterialLibrary {
   }
 
   /** Cached solid material by name. */
-  get(name: string, p: MatParams, cutout = false): THREE.Material {
+  get(name: string, p: MatParams | (() => MatParams), cutout = false): THREE.Material {
     let m = this.cache.get(name);
     if (!m) {
-      m = this.make(p);
+      m = this.make(typeof p === 'function' ? p() : p);
       if (cutout) applyCutout(m);
       this.cache.set(name, m);
     }
@@ -135,7 +135,7 @@ export class MaterialLibrary {
   // --- frequently used named materials ---
   get asphalt() { return this.get('asphalt', { map: this.asphaltTex, roughness: 0.95 }); }
   get sidewalk() { return this.get('sidewalk', { map: this.sidewalkTex, roughness: 0.9 }); }
-  get roof() { return this.get('roof', { map: this.track(T.gravelTexture()), roughness: 1 }, true); }
+  get roof() { return this.get('roof', () => ({ map: this.track(T.gravelTexture()), roughness: 1 }), true); }
   get trim() { return this.get('trim', { color: 0x6d6a65, roughness: 0.9 }, true); }
   get trimDark() { return this.get('trimDark', { color: 0x262626, roughness: 0.8 }, true); }
   get metal() { return this.get('metal', { color: 0x5d6266, roughness: 0.55, metalness: 0.6 }, true); }
@@ -169,7 +169,7 @@ export class MaterialLibrary {
     return m;
   }
   stripes(name: string, a: string, b: string) {
-    return this.get('stripes:' + name, { map: this.track(T.stripeTexture(a, b)), roughness: 0.8 });
+    return this.get('stripes:' + name, () => ({ map: this.track(T.stripeTexture(a, b)), roughness: 0.8 }));
   }
   paint(hex: number) {
     return this.get('paint:' + hex, { color: hex, roughness: 0.45, metalness: 0.35 });

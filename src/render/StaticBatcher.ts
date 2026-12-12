@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * Hundreds of small world pieces become a few dozen draw calls while chunking keeps
  * frustum culling effective. Mobile GPUs/drivers are very sensitive to draw-call count.
  */
+/** chunkSize = Infinity merges everything per material (fewest draw calls). */
 export function batchStatic(root: THREE.Object3D, chunkSize = 40): THREE.Group {
   root.updateMatrixWorld(true);
   const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean; recv: boolean }>();
@@ -25,7 +26,7 @@ export function batchStatic(root: THREE.Object3D, chunkSize = 40): THREE.Group {
     if (!g.attributes.normal) g.computeVertexNormals();
     g.clearGroups();
     box.setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute).getCenter(center);
-    const ck = `${Math.floor(center.x / chunkSize)},${Math.floor(center.z / chunkSize)}`;
+    const ck = Number.isFinite(chunkSize) ? `${Math.floor(center.x / chunkSize)},${Math.floor(center.z / chunkSize)}` : '0';
     const key = `${ck}|${mat.uuid}|${mesh.castShadow ? 1 : 0}${mesh.receiveShadow ? 1 : 0}`;
     let b = buckets.get(key);
     if (!b) buckets.set(key, (b = { mat, geos: [], cast: mesh.castShadow, recv: mesh.receiveShadow }));

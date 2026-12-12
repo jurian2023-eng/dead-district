@@ -38,7 +38,7 @@ selben WLAN auf dem Gerät öffnen (Querformat).
 
 ```bash
 npm test           # Vitest – 65 Unit-Tests (headless Simulation)
-npm run test:e2e   # Playwright – Browser-Tests gegen den Produktionsbuild (vorher npm run build)
+npm run test:e2e   # Playwright – 29 Browser-Tests gegen den Produktionsbuild (vorher npm run build)
 npm run test:all   # Build + Unit + E2E
 ```
 

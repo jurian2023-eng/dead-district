@@ -29,7 +29,8 @@ export class CityBuilder {
     this.scatter();
     const root = new THREE.Group();
     root.name = 'city';
-    root.add(batchStatic(this.g, 1000)); // one chunk: fewer draw calls beat chunk culling for this map size (measured)
+    // Single chunk: for this map size fewer draw calls beat per-chunk frustum culling (measured).
+    root.add(batchStatic(this.g, Infinity));
     return root;
   }
 
