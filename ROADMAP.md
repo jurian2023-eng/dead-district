@@ -19,6 +19,11 @@ Status-Legende: ✅ erledigt · 🟡 teilweise · ⬜ offen
 - ✅ WebKit-Tests, Public-Build-Tests, CI, GitHub-Pages-Workflow
 - ⬜ Rückmeldungen echter Smartphone-Tests (Diagnoseberichte) auswerten
 
+## Phase 01.2 – Dynamic Building Occlusion & Visibility Fix (v0.1.2-alpha)
+- ✅ Dynamisches Ausblenden verdeckender Gebäude (Grundriss bleibt), weiche Übergänge, kein Flackern
+- ✅ Schatten ausgeblendeter Gebäude, gleiche Draw Calls, alle Qualitätsstufen, Chromium + WebKit
+- ⬜ Bestätigung auf echtem iPhone/Android
+
 ## Phase 02 – Combat & Progression
 - Weitere Waffen (Schrotflinte, SMG, Gewehr, Nahkampf), Waffenwechsel, Munitions-Pickups
 - Roguelite-Level-ups während der Runde (Erfahrungs-Drops, 3-aus-N-Upgradewahl)

@@ -2,6 +2,28 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach SemVer.
 
+## [0.1.2-alpha] – 2026-12-12 – Phase 01.2: Dynamic Building Occlusion & Visibility Fix
+### Geändert
+- **Dynamische Gebäude-Occlusion ersetzt das lokale Cutout.** Gebäude, die zwischen Kamera und
+  Spieler, seiner näheren Umgebung (Ringe 4,5 m / 9 m) oder nahen Zombies (≤ 18 m) liegen, werden
+  nahezu vollständig ausgeblendet; nur ein ~1 m hoher Grundriss bleibt als Hindernis-Umriss sichtbar.
+  Weiche Übergänge (0,18 s aus / 0,32 s ein), 0,35 s Haltezeit und Randtoleranz gegen Flackern.
+  Mehrere Gebäude gleichzeitig möglich; Gebäude außerhalb des relevanten Bereichs bleiben sichtbar.
+- Schatten ausgeblendeter Gebäude werden mit ausgeblendet (eigenes Depth-Material).
+- Funktioniert innerhalb des Static Batchings (Gebäude-ID als Vertex-Attribut): **gleiche Draw Calls
+  und Dreiecke** wie zuvor, kein Post-Processing, keine transparente Sortierung.
+- Diagnosebericht zeigt die Anzahl ausgeblendeter Gebäude.
+
+### Unverändert
+- Rein visuell: Kollision, Wegfindung, Kartenstruktur und Kampfsystem (Schüsse werden weiterhin von
+  Wänden gestoppt – per Browser-Test geprüft).
+
+### Entfernt
+- Bildschirmkreis-Cutout-Shader (`applyCutout`, `cutoutUniforms`).
+
+### Behoben
+- Spieler hinter hohen Gebäuden war fast vollständig verdeckt (Rückmeldung vom ersten iPhone-Test).
+
 ## [0.1.1-alpha] – 2026-12-12 – Phase 01.1: Deployment, Stabilisierung & Mobile Validation
 ### Hinzugefügt
 - **Diagnoseansicht** (Einstellungen → DIAGNOSTICS): Version, aktuelle/durchschnittliche FPS, Frame-Time

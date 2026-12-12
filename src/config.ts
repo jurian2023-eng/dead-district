@@ -1,5 +1,5 @@
 /** Central gameplay tuning. Values are data, so balancing never touches system code. */
-export const VERSION = '0.1.1-alpha';
+export const VERSION = '0.1.2-alpha';
 
 export const ROUND = {
   durationSec: 300, // ~5 minute survival round

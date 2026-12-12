@@ -8,7 +8,7 @@ import { dampFactor } from '../core/math';
  */
 export class CameraRig {
   readonly camera: THREE.PerspectiveCamera;
-  private focus = new THREE.Vector3();
+  readonly focus = new THREE.Vector3();
   private trauma = 0;
   private time = 0;
   private frustum = new THREE.Frustum();

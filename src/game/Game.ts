@@ -4,7 +4,8 @@ import { GameLoop } from '../core/GameLoop';
 import { GameSession } from './GameSession';
 import { Renderer } from '../render/Renderer';
 import { CameraRig } from '../render/CameraRig';
-import { MaterialLibrary, cutoutUniforms } from '../render/materials';
+import { MaterialLibrary } from '../render/materials';
+import { OcclusionController, occlusionUniforms } from '../render/Occlusion';
 import { CityBuilder } from '../world/CityBuilder';
 import { PlayerView } from '../render/PlayerView';
 import { ZombieRenderer } from '../render/ZombieRenderer';
@@ -42,7 +43,8 @@ export class Game {
   private time = 0;
   private aim = { x: 0, z: -1 };
   private perfTimer = 0;
-  private v3 = new THREE.Vector3();
+  /** Visual building fade (Phase 01.2); never touches collision/navigation. */
+  readonly occlusion: OcclusionController;
   private surge = 0;
   frames = 0;
 
@@ -70,7 +72,9 @@ export class Game {
     this.scene.add(this.moon, this.moon.target);
     this.applyShadowQuality();
 
-    this.scene.add(new CityBuilder(this.lib, this.session.layout).build());
+    const city = new CityBuilder(this.lib, this.session.layout);
+    this.scene.add(city.build());
+    this.occlusion = new OcclusionController(city.occluders, undefined, occlusionUniforms.uOccFade.value);
     this.playerView = new PlayerView(this.lib, this.quality);
     this.scene.add(this.playerView.root);
     this.zombies = new ZombieRenderer(this.session.enemies.pool.max, this.lib, this.quality.zombieShadows);
@@ -221,6 +225,7 @@ export class Game {
     if (!this.session.startRound()) return;
     this.surge = 0;
     this.effects.clear();
+    this.occlusion.reset();
     this.input.releaseAll();
     this.input.enabled = true;
     this.ui.show(null);
@@ -337,12 +342,9 @@ export class Game {
     this.effects.update(playing ? frameDt : 0, s.projectiles.pool.active);
     this.animateWorld();
 
-    // occlusion cut-out around the player
-    this.v3.set(px, 1.0, pz).project(this.rig.camera);
-    const bw = this.renderer.width * this.renderer.pixelRatio, bh = this.renderer.height * this.renderer.pixelRatio;
-    cutoutUniforms.uCutCenter.value.set((this.v3.x * 0.5 + 0.5) * bw, (this.v3.y * 0.5 + 0.5) * bh);
-    cutoutUniforms.uCutRadius.value = bh * 0.16;
-    cutoutUniforms.uCutDepth.value = this.rig.camera.position.distanceTo(this.v3.set(px, 1.0, pz)) * 0.98;
+    // hide buildings that block the play area around the player (purely visual)
+    if (s.fsm.state === 'menu') this.occlusion.update(frameDt, this.rig.camera.position, this.rig.focus.x, this.rig.focus.z);
+    else this.occlusion.update(frameDt, this.rig.camera.position, px, pz, s.enemies.list);
 
     if (playing) {
       this.ui.updateHud({
@@ -412,6 +414,7 @@ export class Game {
       triangles: info.triangles,
       zombiesAlive: s.enemies.aliveCount,
       zombiesTotal: s.enemies.list.length,
+      occludersHidden: this.occlusion.hiddenCount,
       quality: this.quality.level,
       qualitySetting: this.save.data.settings.quality,
       autoReason: `auto → ${detectQuality(h)} (touch ${h.touch ? 'yes' : 'no'}, ${h.cores} cores, mem ${h.memoryGb ?? '?'} GB)`,
