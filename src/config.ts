@@ -1,8 +1,9 @@
 /** Central gameplay tuning. Values are data, so balancing never touches system code. */
-export const VERSION = '0.1.2-alpha';
+export const VERSION = '0.2.0-alpha';
 
 export const ROUND = {
-  durationSec: 300, // ~5 minute survival round
+  /** survival part; afterwards THE BUTCHER appears (boss fight, see BOSS.timeLimit) */
+  durationSec: 300,
   deathToGameOverSec: 1.6,
 };
 
@@ -34,6 +35,11 @@ export const SPAWN = {
   minInterval: 0.28,
   surgeEverySec: 60,
   hardCap: 160,
+  // Phase 02 composition
+  runnersFrom: 45,
+  brutesFrom: 120,
+  bossPhaseMaxAlive: 10,
+  bossPhaseInterval: 2.4,
 };
 
 export const AUTO_AIM = { range: 17 };

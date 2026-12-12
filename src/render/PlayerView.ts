@@ -4,6 +4,15 @@ import { lerp, dampFactor } from '../core/math';
 import { legPose } from '../entities/locomotion';
 import type { QualityProfile } from './Quality';
 import type { MaterialLibrary } from './materials';
+import type { WeaponId } from '../combat/Weapons';
+
+/** Per-weapon muzzle position (z in arm space) and flash look. */
+const FLASH: Record<WeaponId, { z: number; color: number; sx: number; sz: number }> = {
+  sidearm: { z: 0.86, color: 0xffc070, sx: 1, sz: 1 },
+  breacher: { z: 1.34, color: 0xff9a3a, sx: 1.9, sz: 1.3 },
+  viper: { z: 1.02, color: 0xffe08a, sx: 0.75, sz: 0.8 },
+  sentinel: { z: 1.42, color: 0xfff0b8, sx: 0.8, sz: 1.6 },
+};
 
 /**
  * Procedurally built survivor character (original design: hooded jacket, olive vest,
@@ -24,6 +33,9 @@ export class PlayerView {
   private ring: THREE.Mesh;
   private aimLine: THREE.Mesh;
   private muzzleTime = 0;
+  private flashMat: THREE.MeshBasicMaterial;
+  private guns = new Map<WeaponId, THREE.Group>();
+  private gunId: WeaponId = 'sidearm';
 
   constructor(lib: MaterialLibrary, q: QualityProfile) {
     const mk = (color: number, rough = 0.8) => {
@@ -68,20 +80,51 @@ export class PlayerView {
       a.rotation.y = -sx * 0.45;
     }
     part(B(0.1, 0.1, 0.1), skin, 0, -0.02, 0.56, this.arms);
-    part(B(0.07, 0.11, 0.3), lib.metalDark, 0, 0.04, 0.66, this.arms);
+    // weapon models (original, simple silhouettes – each clearly readable from the top-down camera)
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.8 });
+    const olive = new THREE.MeshStandardMaterial({ color: 0x4a5636, roughness: 0.7 });
+    const tan = new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 0.75 });
+    const gun = (id: WeaponId, build: (g: THREE.Group) => void) => {
+      const g = new THREE.Group();
+      build(g);
+      g.visible = id === 'sidearm';
+      this.arms.add(g);
+      this.guns.set(id, g);
+    };
+    const cyl = (r: number, len: number) => new THREE.CylinderGeometry(r, r, len, 8).rotateX(Math.PI / 2);
+    gun('sidearm', (g) => part(B(0.07, 0.11, 0.3), lib.metalDark, 0, 0.04, 0.68, g));
+    gun('breacher', (g) => {
+      part(B(0.09, 0.13, 0.32), lib.metalDark, 0, 0.04, 0.6, g); // receiver
+      part(cyl(0.036, 0.62), lib.metalDark, 0, 0.07, 1.02, g); // barrel
+      part(B(0.08, 0.07, 0.26), wood, 0, -0.01, 0.98, g); // pump
+      part(B(0.08, 0.12, 0.24), wood, 0, 0.0, 0.36, g); // stock
+    });
+    gun('viper', (g) => {
+      part(B(0.08, 0.12, 0.38), olive, 0, 0.04, 0.7, g);
+      part(cyl(0.03, 0.16), lib.metalDark, 0, 0.06, 0.95, g);
+      part(B(0.05, 0.22, 0.07), lib.metalDark, 0, -0.1, 0.74, g); // long magazine
+      part(B(0.03, 0.03, 0.2), lib.metalDark, 0.0, 0.12, 0.62, g); // rail
+    });
+    gun('sentinel', (g) => {
+      part(B(0.08, 0.13, 0.62), tan, 0, 0.04, 0.76, g);
+      part(cyl(0.026, 0.4), lib.metalDark, 0, 0.07, 1.22, g);
+      part(cyl(0.035, 0.22), lib.metalDark, 0, 0.15, 0.74, g); // scope
+      part(B(0.05, 0.17, 0.08), lib.metalDark, 0, -0.08, 0.8, g).rotation.x = 0.25; // curved mag
+      part(B(0.07, 0.13, 0.22), tan, 0, 0.01, 0.38, g); // stock
+    });
     this.torso.add(this.arms);
     this.body.add(this.torso);
     this.root.add(this.body);
 
     // muzzle flash (additive cross-planes)
-    const flashMat = new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const flashMat = (this.flashMat = new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     const fg = new THREE.PlaneGeometry(0.35, 0.7);
     this.muzzle = new THREE.Mesh(fg, flashMat);
     this.muzzle.rotation.x = Math.PI / 2;
     const m2 = new THREE.Mesh(fg, flashMat);
     m2.rotation.y = Math.PI / 2;
     this.muzzle.add(m2);
-    this.muzzle.position.set(0, 0.04, 0.98);
+    this.muzzle.position.set(0, 0.06, FLASH.sidearm.z + 0.14);
     this.muzzle.visible = false;
     this.arms.add(this.muzzle);
 
@@ -114,13 +157,30 @@ export class PlayerView {
     this.flashlight.castShadow = q.flashlightShadow;
   }
 
+  /** Shows the model of the held weapon and moves the muzzle flash to its barrel. */
+  setWeapon(id: WeaponId): void {
+    if (id === this.gunId) return;
+    this.guns.get(this.gunId)!.visible = false;
+    this.guns.get(id)!.visible = true;
+    this.gunId = id;
+    const f = FLASH[id];
+    this.muzzle.position.z = f.z + 0.14 * f.sz;
+    this.muzzle.scale.set(f.sx, f.sz, f.sx);
+    this.flashMat.color.setHex(f.color);
+  }
+
+  get weaponShown(): WeaponId {
+    return this.gunId;
+  }
+
   fireFlash(): void {
-    this.muzzleTime = 0.05;
+    this.muzzleTime = this.gunId === 'viper' ? 0.035 : 0.05;
     this.muzzle.visible = true;
     this.muzzle.rotation.z = Math.random() * Math.PI;
   }
 
   update(p: Player, alpha: number, dt: number): void {
+    this.setWeapon(p.weapon.def.id);
     this.root.position.set(lerp(p.px, p.x, alpha), 0, lerp(p.pz, p.z, alpha));
     this.root.rotation.y = p.yaw;
     const speedF = Math.min(1, p.speed / 5);

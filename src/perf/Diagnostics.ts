@@ -15,6 +15,8 @@ export interface DiagInfo {
   zombiesTotal: number;
   /** buildings currently faded out by the occlusion system */
   occludersHidden?: number;
+  /** Phase 02: progression / loot counters (optional for older callers) */
+  game?: { phase: string; level: number; xpOrbs: number; items: number; weapon: string };
   quality: string;
   qualitySetting: string;
   autoReason: string;
@@ -47,6 +49,7 @@ export function formatDiagnostics(i: DiagInfo): string {
     `fps: now ${f(i.fpsNow, 0)} | avg ${f(i.fpsAvg)} | frame avg ${f(i.frameAvgMs)} ms, p95 ${f(i.frameP95Ms)} ms`,
     `render: ${i.drawCalls} draw calls | ${Math.round(i.triangles / 1000)}k triangles`,
     `zombies: ${i.zombiesAlive} alive (${i.zombiesTotal} incl. dying) | hidden buildings: ${i.occludersHidden ?? 0}`,
+    ...(i.game ? [`round: ${i.game.phase} | level ${i.game.level} | weapon ${i.game.weapon} | xp orbs ${i.game.xpOrbs} | items ${i.game.items}`] : []),
     `quality: ${i.quality} (setting ${i.qualitySetting}${i.qualitySetting === 'auto' ? `: ${i.autoReason}` : ''})`,
     `scale: render ${f(i.renderScale, 2)} | pixelRatio ${f(i.pixelRatio, 2)} | dpr ${f(i.dpr, 2)}`,
     `viewport: ${i.cssW}x${i.cssH} css | buffer ${i.bufferW}x${i.bufferH} | screen ${i.screenW}x${i.screenH}`,

@@ -1,12 +1,14 @@
 import type { EventBus } from '../core/EventBus';
 
-export type GameStateId = 'boot' | 'menu' | 'playing' | 'paused' | 'gameover' | 'victory';
+/** 'levelup': simulation paused while the player picks an upgrade card (Phase 02). */
+export type GameStateId = 'boot' | 'menu' | 'playing' | 'paused' | 'levelup' | 'gameover' | 'victory';
 
 const TRANSITIONS: Record<GameStateId, GameStateId[]> = {
   boot: ['menu'],
   menu: ['playing'],
-  playing: ['paused', 'gameover', 'victory', 'menu'],
+  playing: ['paused', 'levelup', 'gameover', 'victory', 'menu'],
   paused: ['playing', 'menu'],
+  levelup: ['playing', 'menu'],
   gameover: ['playing', 'menu'],
   victory: ['playing', 'menu'],
 };

@@ -52,11 +52,13 @@ src/
   state/                  GameStateMachine, RoundStats
   game/                   GameSession (Simulation), Game (Browser-Verdrahtung)
   entities/               Player, Zombie, EnemyManager, EnemyTypes (datengetrieben)
-  combat/                 Weapons (datengetrieben), ProjectileSystem, Damage (pure Funktionen)
+  combat/                 Weapons (datengetrieben, Reserve), ProjectileSystem, Damage (pure Funktionen)
+  progression/            Xp (Level-Kurve), Upgrades (datengetrieben, Grenzen, Kartenwahl)   [0.2.0]
+  loot/                   Pickups (XP-Orbs, Items, Drop-Tabellen, PickupSystem)              [0.2.0]
   spawn/                  SpawnDirector, difficultyAt()
   world/                  WorldLayout (Daten), buildCollision, CollisionWorld, NavField, CityBuilder
   render/                 Renderer, CameraRig, Quality, materials, textures, StaticBatcher,
-                          PlayerView, ZombieRenderer, Effects
+                          PlayerView, ZombieRenderer, Effects, BossView, PickupRenderer
   input/                  InputManager, VirtualJoystick
   ui/                     UIManager, styles.css
   save/                   SaveSystem (versioniert, validierend)
@@ -75,8 +77,9 @@ Interpolation (`px/pz` → `x/z`). Frame-Deltas werden auf 100 ms begrenzt, maxi
 
 ### Spielzustand
 `GameStateMachine` mit expliziter Übergangstabelle
-(`boot → menu → playing ⇄ paused`, `playing → gameover|victory → playing|menu`). Ungültige Übergänge
-werden abgelehnt (getestet).
+(`boot → menu → playing ⇄ paused`, `playing ⇄ levelup`, `playing → gameover|victory → playing|menu`).
+Ungültige Übergänge werden abgelehnt (getestet). Im Zustand `levelup` läuft die Simulation nicht weiter.
+Die Runde hat zusätzlich eine **Phase** (`GameSession.phase`: `survival → bossIntro → boss → bossDown`).
 
 ### Welt, Kollision, Navigation
 - `WorldLayout` ist reine Daten (Gebäude, Fahrzeuge, Laternen, Requisiten). Neue Bezirke = neue
@@ -101,8 +104,45 @@ Bosse/Spezialtypen werden über neue Einträge plus optionale Verhaltens-Hooks e
 - `ProjectileSystem`: gepoolte Projektile mit **Swept-Segment-Kollision** (kein Durchtunneln).
 - `computeDamage()` ist eine pure Funktion (Distanzabfall, Krit, Multiplikatoren für spätere Upgrades).
 
+### Progression (seit 0.2.0)
+- `XpState`: Level, XP und `pending`. Ein XP-Gewinn kann mehrere Level-ups auslösen; jeder wird als
+  eigene Kartenwahl abgearbeitet (`GameSession.chooseUpgrade(i)`).
+- `Upgrades.ts`: Upgrades sind reine Daten (`perLevel`-Deltas, Seltenheit, Maximalstufe).
+  - `computeMods(levels)` berechnet die Spieler-Modifikatoren jedes Mal **neu aus den Stufen**
+    (kein Aufaddieren über die Zeit) und klemmt sie auf `MOD_LIMITS`. Damit sind unbegrenzte oder
+    ungültige Werte ausgeschlossen.
+  - `rollChoices()` wählt gewichtet nach Seltenheit ohne Duplikate und füllt mit `FALLBACK_UPGRADE` auf.
+- `Player.mods` wird in-place aktualisiert; `Weapon` liest Feuerrate, Nachladen und Magazin live
+  daraus. Schuss-Modifikatoren (Schaden, Krit, Reichweite, Rückstoß, Durchschlag) werden pro Schuss
+  an `ProjectileSystem.fire()` übergeben.
+
+### Loot (seit 0.2.0)
+`PickupSystem` verwaltet einen festen Pool (90 XP-Orbs + 10 Items).
+- XP-Orbs verschmelzen; am Limit wird der nächste Orb vergrößert, statt einen neuen anzulegen.
+- Items werden über `findWalkable` nur auf begehbaren Zellen platziert; am Limit wird das älteste ersetzt.
+- `update()` übernimmt Lebensdauer, Drift und Magnet. Ein Callback darf das Aufsammeln ablehnen
+  (volle HP, volle Reserve).
+- Drop-Tabellen sind pure Funktionen (`rollLoot`).
+
+### Waffen und Munition (seit 0.2.0)
+Der Spieler hat zwei Plätze: die permanente Sidearm (unbegrenzte Reserve) und eine Spezialwaffe.
+- Nachladen entnimmt aus der Reserve.
+- Ist die Spezialwaffe leer, wechselt `GameSession` automatisch zur Sidearm. Der Spieler kann also nie
+  dauerhaft handlungsunfähig werden.
+
+### Boss THE BUTCHER (seit 0.2.0)
+Der Boss ist ein normaler `Zombie` mit `type.boss`. `EnemyManager.thinkBoss()` ist ein kleiner
+Zustandsautomat: `none → slam | charge → charging → recover | roar → none`.
+- Jeder Spezialangriff sendet zuerst `bossTelegraph`; Schaden entsteht erst nach der Ausholzeit.
+- `BossView` zeichnet Modell und Bodenmarkierungen direkt aus diesem Zustand. Die Markierung der
+  Charge-Bahn entspricht der echten Trefferbreite.
+- `GameSession.updatePhase()` steuert Ankündigung, Spawn (begehbar, 14–22 m, bei vollem Pool wird
+  ein Platz recycelt), Leine, Zeitlimit und Sieg.
+
 ### Spawning & Schwierigkeit
-`difficultyAt(t)` ist eine pure Kurve (max. lebende Zombies, Intervall, LP- und Tempo-Multiplikator).
+`difficultyAt(t)` ist eine pure Kurve: max. lebende Zombies, Intervall, LP- und Tempo-Multiplikator und
+seit 0.2.0 der Anteil von Runnern (ab 45 s) und Brutes (ab 120 s, gedeckelt). Im Bosskampf reduziert
+`bossPhaseDifficulty()` auf ein dünnes Rinnsal ohne Surges und ohne Brutes.
 `SpawnDirector` wählt Punkte im Distanzband 19–36 m, die begehbar, per Flow-Field erreichbar und
 möglichst **außerhalb des Kamera-Frustums** sind; jede Minute eine „Surge“ aus einer Richtung.
 Obergrenze abhängig von der Qualitätsstufe (70/110/150).
@@ -159,7 +199,11 @@ schrittweise (bis 0,6), erhöht sie bei Reserve wieder (Hysterese).
 | Entwicklung | `npm run dev` | – | ja |
 
 `window.__DD__` zeigt auf die `Game`-Instanz; die Browser-Tests nutzen sie für Zustandsabfragen sowie
-`session.debugSpawn()` / `debugKillPlayer()`. Spieler erreichen ohne Hook: F3 bzw. „Show FPS“
+`session.debugSpawn()` / `debugKillPlayer()` / `debugKill()` / `debugSkipToBoss()`.
+Nur in diesen Builds gibt es zusätzlich:
+- `?seed=N` für einen festen Seed;
+- `loop.timeScale` für die beschleunigte Komplettrunde im Browser-Test;
+- `rig.worldToScreen()`, damit Tests mit der echten Maus auf bewegte Ziele zielen können. Spieler erreichen ohne Hook: F3 bzw. „Show FPS“
 (Overlay) und **Einstellungen → DIAGNOSTICS** (`perf/Diagnostics.ts`, rein lokaler Bericht mit
 Kopierfunktion, keine Telemetrie).
 
@@ -171,10 +215,11 @@ Playwright-Projekte: `chromium-*`, `emulated-*` (Chromium-Geräteemulation), `we
 ## 5. Erweiterungspunkte
 | Vorhaben | Ort |
 |---|---|
-| Neue Waffe | Eintrag in `WEAPONS`, ggf. Pellets/Spread nutzen |
+| Neue Waffe | Eintrag in `WEAPONS` (+ `SPECIAL_WEAPONS`, Pickup-Art in `loot/Pickups.ts`, Modell in `PlayerView`) |
+| Neues Upgrade | Eintrag in `UPGRADES` (nur Daten); neue Modifikatoren zusätzlich in `PlayerMods` + `MOD_LIMITS` |
+| Neues Item | `ItemKind`, Drop-Tabelle, `GameSession.collect()`, Icon in `PickupRenderer.drawItemIcon()` |
 | Neuer Gegnertyp / Boss | Eintrag in `ENEMY_TYPES`, Verhalten in `EnemyManager.think` per Typ-Hook |
 | Neuer Bezirk | Neues Layout-Modul (`WorldLayout`), `CityBuilder` baut automatisch |
-| Upgrades/Perks | `computeDamage({ multiplier })`, Spieler-Stats in `config.ts` → Run-Modifikatoren |
 | Neue Effekte | `Effects.burst()` / Events auf dem `EventBus` |
 
 ## 6. Bekannte technische Schulden
@@ -182,4 +227,8 @@ Playwright-Projekte: `chromium-*`, `emulated-*` (Chromium-Geräteemulation), `we
   Medium/High noch höher als ideal; weitere Material-Konsolidierung (Texturatlas, Vertex-Farben für
   Fahrzeuglacke) geplant.
 - Animationen sind prozedural (keine Skelett-Animation).
+- Der Boss-Angriffsautomat steckt in `EnemyManager`. Bei mehreren Bossen sollte er in eine eigene
+  Verhaltensklasse pro Boss wandern.
+- Kamera-Wackeln und Audio pro Waffe laufen über Events in `Game.ts`. Die Datei wächst; eine Aufteilung
+  (z. B. `FeedbackSystem`) ist sinnvoll.
 - Kein Asset-/Textur-Streaming; alle Texturen werden beim Start erzeugt (~10–15 MB GPU-Speicher).
