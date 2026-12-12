@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { boot, waitState, waitSimTime } from './helpers';
 
@@ -227,5 +228,77 @@ test.describe('Phase 02 (desktop)', () => {
     await waitState(page, 'victory', 30_000);
     await expect(page.locator('#result-title')).toHaveText('DISTRICT CLEARED');
     expect(errors).toEqual([]);
+  });
+
+  test('Phase 02 load: mixed horde + 90 XP orbs + 10 items + boss (software WebGL – NOT phone FPS) @perf', async ({ page }) => {
+    test.setTimeout(240_000);
+    await boot(page, [], '/?seed=3');
+    const results: Record<string, unknown>[] = [];
+    for (const quality of ['low', 'medium', 'high'] as const) {
+      await page.evaluate((q) => window.__DD__!.applySettings({ quality: q }), quality);
+      for (const scenario of ['150 walkers', '150 mixed + loot + boss'] as const) {
+        await page.evaluate((sc) => {
+          const g = window.__DD__!;
+          if (g.session.fsm.state !== 'menu') g.quitToMenu();
+          g.startRound();
+          const s = g.session;
+          s.player.invuln = 1e9;
+          s.director.capOverride = 0;
+          g.perf.adaptive = false;
+          g.renderer.setRenderScale(1);
+          s.xp.level = 60; // max level: collected orbs never open the upgrade menu mid-measurement
+          if (sc === '150 walkers') s.debugSpawn(150, 5, 18);
+          else {
+            s.debugSpawn(100, 5, 18, 'walker');
+            s.debugSpawn(40, 5, 18, 'runner');
+            s.debugSpawn(10, 6, 18, 'brute');
+            const p = s.player;
+            for (let i = 0; i < 400; i++) s.pickups.spawnXp(p.x + Math.sin(i * 2.4) * (6 + (i % 9) * 1.6), p.z + Math.cos(i * 2.4) * (6 + (i % 9) * 1.6), 1);
+            const kinds = ['heal_s', 'heal_l', 'ammo', 'dmg', 'speed', 'w_breacher', 'w_viper', 'w_sentinel', 'heal_s', 'ammo'] as const;
+            kinds.forEach((k, i) => s.pickups.spawnItem(k, p.x + Math.sin(i) * 7, p.z + Math.cos(i) * 7, s.nav));
+            s.debugSkipToBoss();
+            s.player.giveWeapon('viper');
+          }
+        }, scenario);
+        if (scenario !== '150 walkers') await page.waitForFunction(() => window.__DD__!.session.phase === 'boss', null, { timeout: 60_000 });
+        await page.waitForTimeout(600);
+        const r = await page.evaluate(async () => {
+          const g = window.__DD__!;
+          const frames: number[] = [];
+          let last = performance.now();
+          const t0 = last;
+          await new Promise<void>((res) => {
+            const f = () => {
+              const now = performance.now();
+              frames.push(now - last);
+              last = now;
+              if (now - t0 < 2500) requestAnimationFrame(f);
+              else res();
+            };
+            requestAnimationFrame(f);
+          });
+          frames.sort((a, b) => a - b);
+          const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+          const s = g.session;
+          return {
+            avgMs: +avg.toFixed(1),
+            fps: +(1000 / avg).toFixed(1),
+            p95Ms: +frames[Math.floor(frames.length * 0.95)].toFixed(1),
+            drawCalls: g.renderer.gl.info.render.calls,
+            triangles: g.renderer.gl.info.render.triangles,
+            alive: s.enemies.aliveCount,
+            xpOrbs: s.pickups.xpCount,
+            items: s.pickups.itemCount,
+            boss: !!s.boss,
+          };
+        });
+        results.push({ quality, scenario, ...r });
+      }
+    }
+    console.log(JSON.stringify(results, null, 1));
+    fs.mkdirSync('test-results', { recursive: true });
+    fs.writeFileSync('test-results/perf-phase02-swiftshader.json', JSON.stringify(results, null, 2));
+    expect(results.length).toBe(6);
+    for (const r of results) expect((r as { xpOrbs: number }).xpOrbs).toBeLessThanOrEqual(90);
   });
 });

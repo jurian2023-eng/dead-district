@@ -121,56 +121,53 @@ function iconTexture(kind: ItemKind): THREE.CanvasTexture {
 }
 
 const MAX_ITEMS = LOOT.maxItems;
+const KINDS: ItemKind[] = ['heal_s', 'heal_l', 'ammo', 'dmg', 'speed', 'w_breacher', 'w_viper', 'w_sentinel'];
 
 /**
- * Pickup rendering: XP orbs are one InstancedMesh (+ additive halo instances); items are a small
- * fixed pool of camera-facing icon cards with a coloured ground ring and light beam. Constant draw
- * calls, no per-frame allocation. Items blink during their last seconds.
+ * Pickup rendering, fully instanced: XP orbs (+ additive halos), item ground rings and light beams
+ * are one InstancedMesh each; icon cards are one InstancedMesh per item kind (hidden when unused).
+ * Constant, small number of draw calls, no per-frame allocation. Items blink in their last seconds.
  */
 export class PickupRenderer {
   readonly group = new THREE.Group();
   private orbs: THREE.InstancedMesh;
   private halos: THREE.InstancedMesh;
-  private items: { root: THREE.Group; card: THREE.Mesh; ring: THREE.Mesh; beam: THREE.Mesh; ringMat: THREE.MeshBasicMaterial; beamMat: THREE.MeshBasicMaterial }[] = [];
-  private cardMats = new Map<ItemKind, THREE.MeshBasicMaterial>();
+  private rings: THREE.InstancedMesh;
+  private beams: THREE.InstancedMesh;
+  private cards = new Map<ItemKind, THREE.InstancedMesh>();
+  private cardCount = new Map<ItemKind, number>();
+  private colors = new Map<ItemKind, THREE.Color>();
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private q2 = new THREE.Quaternion();
   private e = new THREE.Euler();
   private v = new THREE.Vector3();
   private s = new THREE.Vector3();
+  private ident = new THREE.Quaternion();
 
   constructor(capacity: number, haloTex: THREE.Texture) {
-    this.orbs = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.15, 0), new THREE.MeshBasicMaterial({ color: 0x7dffc0 }), capacity);
-    this.halos = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(0.9, 0.9),
-      new THREE.MeshBasicMaterial({ map: haloTex, color: 0x3cff9a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
-      capacity,
-    );
-    for (const m of [this.orbs, this.halos]) {
+    const add = (color: number, opacity: number, extra: THREE.MeshBasicMaterialParameters = {}) =>
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, ...extra });
+    const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
+      const m = new THREE.InstancedMesh(geo, mat, n);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.count = 0;
       m.frustumCulled = false;
       this.group.add(m);
-    }
-    const kinds: ItemKind[] = ['heal_s', 'heal_l', 'ammo', 'dmg', 'speed', 'w_breacher', 'w_viper', 'w_sentinel'];
-    for (const k of kinds) this.cardMats.set(k, new THREE.MeshBasicMaterial({ map: iconTexture(k), transparent: true, depthWrite: false, alphaTest: 0.05 }));
+      return m;
+    };
+    this.orbs = inst(new THREE.OctahedronGeometry(0.15, 0), new THREE.MeshBasicMaterial({ color: 0x7dffc0 }), capacity);
+    this.halos = inst(new THREE.PlaneGeometry(0.9, 0.9), add(0x3cff9a, 0.55, { map: haloTex }), capacity);
+    this.rings = inst(new THREE.RingGeometry(0.42, 0.55, 28).rotateX(-Math.PI / 2), add(0xffffff, 0.8), MAX_ITEMS);
+    this.beams = inst(new THREE.CylinderGeometry(0.08, 0.2, 3.2, 8, 1, true).translate(0, 1.6, 0), add(0xffffff, 0.14, { side: THREE.DoubleSide }), MAX_ITEMS);
+    for (const m of [this.rings, this.beams]) for (let i = 0; i < MAX_ITEMS; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
     const cardGeo = new THREE.PlaneGeometry(0.95, 0.95);
-    const ringGeo = new THREE.RingGeometry(0.42, 0.55, 28).rotateX(-Math.PI / 2);
-    const beamGeo = new THREE.CylinderGeometry(0.08, 0.2, 3.2, 8, 1, true).translate(0, 1.6, 0);
-    for (let i = 0; i < MAX_ITEMS; i++) {
-      const root = new THREE.Group();
-      const card = new THREE.Mesh(cardGeo, this.cardMats.get('heal_s'));
-      card.renderOrder = 3;
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.y = 0.06;
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      const beam = new THREE.Mesh(beamGeo, beamMat);
-      root.add(card, ring, beam);
-      root.visible = false;
-      this.items.push({ root, card, ring, beam, ringMat, beamMat });
-      this.group.add(root);
+    for (const k of KINDS) {
+      const c = inst(cardGeo, new THREE.MeshBasicMaterial({ map: iconTexture(k), transparent: true, depthWrite: false, alphaTest: 0.05 }), MAX_ITEMS);
+      c.renderOrder = 3;
+      c.visible = false;
+      this.cards.set(k, c);
+      this.colors.set(k, new THREE.Color(ITEM_COLOR[k]));
     }
   }
 
@@ -178,6 +175,7 @@ export class PickupRenderer {
     let n = 0, k = 0;
     // halos and cards face the camera (fixed isometric camera → shared orientation)
     this.q.copy(camera.quaternion);
+    for (const kind of KINDS) this.cardCount.set(kind, 0);
     for (const p of list) {
       if (p.kind === 'xp') {
         if (n >= this.orbs.instanceMatrix.count) continue;
@@ -191,25 +189,47 @@ export class PickupRenderer {
         this.m.compose(this.v, this.q, this.s);
         this.halos.setMatrixAt(n, this.m);
         n++;
-      } else if (k < this.items.length) {
-        const it = this.items[k++];
+      } else if (k < MAX_ITEMS) {
+        const kind = p.kind as ItemKind;
         const left = p.life - p.age;
-        const blink = left < LOOT.blinkSec && Math.sin(time * (left < 2 ? 22 : 12)) < 0;
-        it.root.visible = !blink;
-        it.root.position.set(p.x, 0, p.z);
-        it.card.material = this.cardMats.get(p.kind as ItemKind)!;
-        it.card.position.y = 0.95 + Math.sin(time * 3 + p.id) * 0.1;
-        it.card.quaternion.copy(this.q);
-        const col = ITEM_COLOR[p.kind as ItemKind];
-        it.ringMat.color.set(col);
-        it.beamMat.color.set(col);
-        it.ring.scale.setScalar(1 + 0.15 * Math.sin(time * 5 + p.id));
-        // spawn pop-in
-        it.root.scale.setScalar(Math.min(1, p.age * 5));
+        if (left < LOOT.blinkSec && Math.sin(time * (left < 2 ? 22 : 12)) < 0) continue; // blinking
+        const pop = Math.min(1, p.age * 5); // spawn pop-in
+        // ground ring
+        this.s.setScalar(pop * (1 + 0.15 * Math.sin(time * 5 + p.id)));
+        this.v.set(p.x, 0.06, p.z);
+        this.m.compose(this.v, this.ident, this.s);
+        this.rings.setMatrixAt(k, this.m);
+        this.rings.setColorAt(k, this.colors.get(kind)!);
+        // beam
+        this.v.set(p.x, 0, p.z);
+        this.s.setScalar(pop);
+        this.m.compose(this.v, this.ident, this.s);
+        this.beams.setMatrixAt(k, this.m);
+        this.beams.setColorAt(k, this.colors.get(kind)!);
+        // icon card (camera-facing)
+        const ci = this.cardCount.get(kind)!;
+        this.v.set(p.x, 0.95 + Math.sin(time * 3 + p.id) * 0.1, p.z);
+        this.s.setScalar(pop);
+        this.m.compose(this.v, this.q, this.s);
+        this.cards.get(kind)!.setMatrixAt(ci, this.m);
+        this.cardCount.set(kind, ci + 1);
+        k++;
       }
     }
-    for (let i = k; i < this.items.length; i++) this.items[i].root.visible = false;
     this.orbs.count = this.halos.count = n;
     this.orbs.instanceMatrix.needsUpdate = this.halos.instanceMatrix.needsUpdate = true;
+    this.rings.count = this.beams.count = k;
+    for (const m of [this.rings, this.beams]) {
+      m.visible = k > 0;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    for (const kind of KINDS) {
+      const c = this.cards.get(kind)!, cnt = this.cardCount.get(kind)!;
+      c.count = cnt;
+      c.visible = cnt > 0;
+      if (cnt) c.instanceMatrix.needsUpdate = true;
+    }
+    this.orbs.visible = this.halos.visible = n > 0;
   }
 }

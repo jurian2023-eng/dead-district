@@ -307,7 +307,9 @@ export class GameSession {
     } else if (this.phase === 'bossIntro' && this.phaseTime >= BOSS.introSec) {
       // spawn on a walkable, reachable cell 14–22 m away (never inside buildings)
       const pt = this.director.findSpawnPoint(p.x, p.z, this.isVisible, 40, 14, 22);
-      const zb = pt ? this.enemies.spawn(ENEMY_TYPES.butcher, pt.x, pt.z, 1, 1) : null;
+      let zb = pt ? this.enemies.spawn(ENEMY_TYPES.butcher, pt.x, pt.z, 1, 1) : null;
+      // pool exhausted (huge horde + bodies): recycle one slot – the boss must always arrive
+      if (pt && !zb && this.enemies.freeSlot(p.x, p.z)) zb = this.enemies.spawn(ENEMY_TYPES.butcher, pt.x, pt.z, 1, 1);
       if (zb) {
         this.enemies.aliveCount++;
         this.boss = zb;

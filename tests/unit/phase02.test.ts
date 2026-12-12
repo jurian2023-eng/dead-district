@@ -538,6 +538,18 @@ describe('Session: level-up, loot, boss flow', () => {
     expect(s.lastResult?.outcome).toBe('timeout');
     expect(s.lastResult?.survived).toBe(false);
   });
+  it('the boss spawns even when the enemy pool is completely full', () => {
+    const s = new GameSession({ seed: 12, maxZombies: 20 });
+    s.startRound();
+    s.player.invuln = 1e9;
+    s.director.capOverride = 0;
+    s.debugSpawn(500, 5, 18);
+    expect(s.enemies.pool.acquire()).toBeNull(); // full
+    s.debugSkipToBoss();
+    run(s, BOSS.introSec + 0.2);
+    expect(s.phase).toBe('boss');
+    expect(s.boss?.alive).toBe(true);
+  });
   it('killing the boss wins the round with the special reward', () => {
     const s = new GameSession({ seed: 8 });
     s.startRound();

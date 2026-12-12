@@ -4,6 +4,27 @@ import { BOSS } from '../entities/EnemyTypes';
 import { DEATH_DURATION } from '../entities/EnemyManager';
 import { lerp } from '../core/math';
 import type { MaterialLibrary } from './materials';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/** Bakes a group's direct mesh children into one mesh per material (fewer draw calls). */
+function mergeChildren(group: THREE.Group): void {
+  const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const meshes = group.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).isMesh);
+  for (const m of meshes) {
+    m.updateMatrix();
+    const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    const mat = m.material as THREE.Material;
+    if (!byMat.has(mat)) byMat.set(mat, []);
+    byMat.get(mat)!.push(g);
+    group.remove(m);
+  }
+  for (const [mat, geos] of byMat) {
+    const merged = new THREE.Mesh(mergeGeometries(geos)!, mat);
+    merged.castShadow = true;
+    group.add(merged);
+  }
+}
 
 /** Blood-stained apron texture (procedural, original). */
 function apronTexture(): THREE.CanvasTexture {
@@ -101,6 +122,7 @@ export class BossView {
     part(B(0.05, 0.42, 0.7), blade, 0, -0.98, 0.55, this.armR);
     this.body.add(this.torso);
     this.root.add(this.body);
+    for (const g of [this.legL, this.legR, this.torso, this.head, this.armL, this.armR]) mergeChildren(g);
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), lib.stain);
     shadow.position.y = 0.035;
     this.root.add(shadow);

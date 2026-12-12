@@ -37,6 +37,30 @@ export class EnemyManager {
     return zb;
   }
 
+  /**
+   * Frees one pool slot when the pool is exhausted (e.g. so the boss can always spawn):
+   * recycles the farthest dying body first, otherwise the farthest living non-boss enemy.
+   */
+  freeSlot(px: number, pz: number): boolean {
+    let idx = -1, best = -Infinity;
+    for (let i = 0; i < this.list.length; i++) {
+      const zb = this.list[i];
+      if (zb.type.boss) continue;
+      const score = (zb.alive ? 0 : 1e6) + (zb.x - px) ** 2 + (zb.z - pz) ** 2;
+      if (score > best) {
+        best = score;
+        idx = i;
+      }
+    }
+    if (idx < 0) return false;
+    const zb = this.list[idx];
+    if (zb.alive) this.aliveCount = Math.max(0, this.aliveCount - 1);
+    this.list[idx] = this.list[this.list.length - 1];
+    this.list.pop();
+    this.pool.release(zb);
+    return true;
+  }
+
   clear(): void {
     this.pool.releaseAll();
     this.list.length = 0;
