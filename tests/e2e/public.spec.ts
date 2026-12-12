@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { VERSION } from '../../src/config';
 
 /** Runs against the PUBLIC build served under /dead-district/ (same layout as GitHub Pages). */
 test.describe('public production build (GitHub Pages layout)', () => {
@@ -13,7 +14,7 @@ test.describe('public production build (GitHub Pages layout)', () => {
     await page.goto('./');
     await expect(page.locator('#menu')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('#loading')).toBeHidden();
-    await expect(page.locator('#version')).toContainText('v0.1.1-alpha');
+    await expect(page.locator('#version')).toContainText(`v${VERSION}`);
     expect(await page.evaluate(() => typeof (window as unknown as { __DD__?: unknown }).__DD__)).toBe('undefined');
     for (const p of ['icon.svg', 'manifest.webmanifest']) {
       const r = await page.request.get(p);
@@ -39,7 +40,7 @@ test.describe('public production build (GitHub Pages layout)', () => {
     await press('#btn-diag');
     await expect(page.locator('#diag')).toBeVisible();
     const text = (await page.locator('#diag-text').textContent()) ?? '';
-    for (const s of ['v0.1.1-alpha', 'fps:', 'draw calls', 'triangles', 'zombies:', 'quality:', 'scale: render', 'viewport:', 'webgl: WebGL 2'])
+    for (const s of [`v${VERSION}`, 'fps:', 'draw calls', 'triangles', 'zombies:', 'quality:', 'scale: render', 'viewport:', 'webgl: WebGL 2'])
       expect(text).toContain(s);
     await press('#btn-diag-copy');
     await expect(page.locator('#diag-copied')).not.toBeEmpty();
@@ -47,7 +48,7 @@ test.describe('public production build (GitHub Pages layout)', () => {
     if (browserName === 'chromium') {
       expect(msg).toContain('Copied');
       const clip = await page.evaluate(() => navigator.clipboard.readText());
-      expect(clip).toContain('DEAD DISTRICT diagnostics v0.1.1-alpha');
+      expect(clip).toContain(`DEAD DISTRICT diagnostics v${VERSION}`);
     } else {
       // WebKit in automation may refuse clipboard access; the UI must then explain the manual fallback
       expect(msg).toMatch(/Copied|Copy failed/);

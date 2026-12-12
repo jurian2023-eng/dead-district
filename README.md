@@ -1,11 +1,14 @@
 # DEAD DISTRICT
 
 **Isometrischer 3D-Zombie-Arcade-Survival-Shooter für Smartphones, Tablets und Desktop-Browser.**
-Version **0.1.1-alpha** – öffentliche Alpha-Testversion (technischer Prototyp).
+Version **0.1.2-alpha** – öffentliche Alpha-Testversion (technischer Prototyp).
 
 **▶ Spielen:** https://jurian2023-eng.github.io/dead-district/ (Querformat; Desktop oder Smartphone/Tablet)
 
 ![Kampf an der Kreuzung](docs/screenshots/03-combat.jpg)
+
+Verdeckende Gebäude werden automatisch ausgeblendet (seit 0.1.2, vorher/nachher):
+![Gebäude-Occlusion vorher/nachher](docs/screenshots/07-occlusion-single-building.jpg)
 
 Halte fünf Minuten lang die Kreuzung im gefallenen Quarantäne-Bezirk. Die Stadt ist dunkel, deine
 Taschenlampe ist deine wichtigste Waffe – und jede Minute rollt eine neue Welle heran.

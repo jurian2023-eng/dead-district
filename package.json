@@ -1,6 +1,6 @@
 {
   "name": "dead-district",
-  "version": "0.1.1-alpha",
+  "version": "0.1.2-alpha",
   "private": true,
   "description": "DEAD DISTRICT \u2013 isometric 3D zombie arcade survival shooter for mobile and desktop browsers.",
   "type": "module",

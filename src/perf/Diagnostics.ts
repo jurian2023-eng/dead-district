@@ -13,6 +13,8 @@ export interface DiagInfo {
   triangles: number;
   zombiesAlive: number;
   zombiesTotal: number;
+  /** buildings currently faded out by the occlusion system */
+  occludersHidden?: number;
   quality: string;
   qualitySetting: string;
   autoReason: string;
@@ -44,7 +46,7 @@ export function formatDiagnostics(i: DiagInfo): string {
     `state: ${i.state}`,
     `fps: now ${f(i.fpsNow, 0)} | avg ${f(i.fpsAvg)} | frame avg ${f(i.frameAvgMs)} ms, p95 ${f(i.frameP95Ms)} ms`,
     `render: ${i.drawCalls} draw calls | ${Math.round(i.triangles / 1000)}k triangles`,
-    `zombies: ${i.zombiesAlive} alive (${i.zombiesTotal} incl. dying)`,
+    `zombies: ${i.zombiesAlive} alive (${i.zombiesTotal} incl. dying) | hidden buildings: ${i.occludersHidden ?? 0}`,
     `quality: ${i.quality} (setting ${i.qualitySetting}${i.qualitySetting === 'auto' ? `: ${i.autoReason}` : ''})`,
     `scale: render ${f(i.renderScale, 2)} | pixelRatio ${f(i.pixelRatio, 2)} | dpr ${f(i.dpr, 2)}`,
     `viewport: ${i.cssW}x${i.cssH} css | buffer ${i.bufferW}x${i.bufferH} | screen ${i.screenW}x${i.screenH}`,

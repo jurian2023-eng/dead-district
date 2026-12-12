@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../core/math';
 import type { MaterialLibrary } from '../render/materials';
 import { batchStatic } from '../render/StaticBatcher';
+import { MAX_OCCLUDERS, type OccluderBox } from '../render/Occlusion';
 import { CAR_SIZE, type BuildingDef, type CarDef, type LampDef, type PropDef, type WorldLayout } from './WorldLayout';
 
 /**
@@ -15,6 +16,8 @@ export class CityBuilder {
   // shared geometries (cloned into batches)
   private unitBox = new THREE.BoxGeometry(1, 1, 1);
   private unitPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  /** Bounding boxes of all buildings (playable + backdrop) for the visual occlusion fade. */
+  readonly occluders: OccluderBox[] = [];
 
   constructor(private readonly m: MaterialLibrary, private readonly layout: WorldLayout) {}
 
@@ -163,6 +166,12 @@ export class CityBuilder {
     const fac = facades[rng.int(0, facades.length - 1)];
     const hw = b.w / 2, hd = b.d / 2;
     const grp = this.group(b.x, b.z, 0);
+    const id = this.occluders.length + 1;
+    if (id < MAX_OCCLUDERS) {
+      grp.userData.occluderId = id;
+      // +5 m covers parapet, roof units and water tanks
+      this.occluders.push({ id, minX: b.x - hw, maxX: b.x + hw, minZ: b.z - hd, maxZ: b.z + hd, h: b.h + 5 });
+    }
     const sides = [
       { yaw: 0, len: b.w, px: 0, pz: hd },
       { yaw: Math.PI, len: b.w, px: 0, pz: -hd },
@@ -217,7 +226,7 @@ export class CityBuilder {
     }
     if (b.h > 14 && rng.chance(0.6)) {
       const tx = rng.range(-hw + 2.5, hw - 2.5), tz = rng.range(-hd + 2.5, hd - 2.5);
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 12), this.m.get('wood', { color: 0x4a3524, roughness: 1 }, true));
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 12), this.m.get('wood', { color: 0x4a3524, roughness: 1 }));
       tank.position.set(tx, b.h + 2.6, tz);
       tank.castShadow = true;
       grp.add(tank);
@@ -373,7 +382,7 @@ export class CityBuilder {
       case 'sawhorse': {
         this.box(2.2, 0.22, 0.05, m.stripes('saw', '#d9d3c4', '#c25a12'), 0, 0.95, 0, 0, grp);
         this.box(2.2, 0.22, 0.05, m.stripes('saw', '#d9d3c4', '#c25a12'), 0, 0.55, 0, 0, grp);
-        for (const sx of [-0.95, 0.95]) for (const sz of [-0.2, 0.2]) this.box(0.06, 1.05, 0.06, m.get('wood', { color: 0x4a3524, roughness: 1 }, true), sx, 0.5, sz, 0, grp).rotateX(sz * 0.8);
+        for (const sx of [-0.95, 0.95]) for (const sz of [-0.2, 0.2]) this.box(0.06, 1.05, 0.06, m.get('wood', { color: 0x4a3524, roughness: 1 }), sx, 0.5, sz, 0, grp).rotateX(sz * 0.8);
         break;
       }
       case 'barrel': {

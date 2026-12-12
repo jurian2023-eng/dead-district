@@ -117,8 +117,18 @@ Obergrenze abhängig von der Qualitätsstufe (70/110/150).
   gesamte Horde; Animation (Gehen, Ausholen, Zuschlagen, Stagger, Umfallen) wird pro Instanz auf der CPU
   als Matrix berechnet; Farbe pro Instanz (Varianten, Treffer-Blitz).
 - **Effects:** Partikel, Blut-Decals, Leuchtspuren als feste `InstancedMesh`-Puffer (Ringpuffer).
-- **Cutout-Shader:** Gebäudematerialien verwerfen per `onBeforeCompile` gedithert Fragmente, die
-  zwischen Kamera und Spieler in einem Bildschirmkreis liegen – funktioniert trotz Batching.
+- **Dynamische Gebäude-Occlusion (`render/Occlusion.ts`, seit 0.1.2):** ersetzt das frühere lokale
+  Kreis-Cutout. Jedes Gebäude (20 spielbare + 48 Kulisse) bekommt eine ID, die der `StaticBatcher` als
+  Vertex-Attribut `aOcc` in die zusammengeführte Geometrie schreibt – Batching und Draw Calls bleiben
+  unverändert. Ein Uniform-Array (`vec4[32]`, 128 IDs) hält pro Gebäude einen Fade-Wert; die Materialien
+  der Gebäude-Batches verwerfen per `onBeforeCompile` gedithert Fragmente (Screen-Door). Alles bleibt
+  opak: keine Transparenz-Sortierung, korrekter Depth Buffer, kein Post-Processing. Die untersten 0,95 m
+  bleiben als Grundriss sichtbar. Ein eigenes `customDepthMaterial` blendet auch den Schatten aus.
+  `OcclusionController` entscheidet auf der CPU (~40 µs/Frame): Strahlen vom Spieler, von zwei Punkt-
+  ringen (4,5 m / 9 m) und von bis zu 16 Zombies (≤ 18 m) zur Kamera gegen die Gebäude-Boxen (+0,6 m
+  Rand). Ringpunkte dürfen nur Gebäude ausblenden, die vor dem Spieler liegen. 0,35 s Haltezeit und
+  weiche Übergänge (0,18 s aus / 0,32 s ein) verhindern Flackern. Rein visuell: Kollision, Wegfindung
+  und Schüsse nutzen weiterhin die unveränderten Layout-Daten.
 - **Beleuchtung:** Hemisphere + Mond (Directional, Schattenkamera folgt dem Spieler, Texel-Snapping),
   Taschenlampe (SpotLight, auf *High* mit Schatten), Mündungsfeuer-PointLight. Laternen nutzen
   additive „Lichtpfützen“ statt echter Lichter (konstante Shaderkosten). Exponentieller Nebel.
