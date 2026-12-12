@@ -26,6 +26,22 @@ const sess = (page: Page) =>
     };
   });
 
+/** Press the swap key and wait for the weapon; false if a level-up (or anything else) prevented it. */
+async function pressSwap(page: Page, want: string): Promise<boolean> {
+  if ((await sess(page)).state !== 'playing') return false;
+  await page.keyboard.press('KeyQ');
+  for (let i = 0; i < 20; i++) {
+    const st = await sess(page);
+    if (st.weapon === want) {
+      await expect(page.locator('#weapon-name')).toHaveText(want === 'sidearm' ? 'M-19 SIDEARM' : 'SENTINEL');
+      return true;
+    }
+    if (st.state !== 'playing') return false;
+    await page.waitForTimeout(100);
+  }
+  return false;
+}
+
 test.describe('Phase 02 (desktop)', () => {
   test('complete round: level-ups via cards, weapon pickup + switch, boss fight, victory @fullround', async ({ page }) => {
     test.setTimeout(600_000);
@@ -42,7 +58,7 @@ test.describe('Phase 02 (desktop)', () => {
       g.loop.timeScale = 6;
     });
     const t0 = Date.now();
-    let cards = 0, gaveWeapon = false, switched = false, mouseHeld = false, bossSeenAt = -1;
+    let cards = 0, swapStep = 0, gaveWeapon = false, switched = false, mouseHeld = false, bossSeenAt = -1;
     const deadline = Date.now() + 540_000;
     while (Date.now() < deadline) {
       const st = await sess(page);
@@ -65,19 +81,21 @@ test.describe('Phase 02 (desktop)', () => {
         });
         gaveWeapon = true;
       }
-      if (gaveWeapon && !switched && st.weapon === 'sentinel') {
-        await page.keyboard.press('KeyQ');
-        await expect.poll(async () => (await sess(page)).weapon).toBe('sidearm');
-        await expect(page.locator('#weapon-name')).toHaveText('M-19 SIDEARM');
-        await page.keyboard.press('KeyQ');
-        await expect.poll(async () => (await sess(page)).weapon).toBe('sentinel');
-        await expect(page.locator('#weapon-name')).toHaveText('SENTINEL');
-        switched = true;
+      if (gaveWeapon && !switched && st.special === 'sentinel') {
+        // KeyQ there and back; a level-up popping up in between (input disabled) just retries next loop
+        const want = st.weapon === 'sentinel' && swapStep === 0 ? 'sidearm' : 'sentinel';
+        if (await pressSwap(page, want)) {
+          swapStep++;
+          if (swapStep >= 2) switched = true;
+        }
+        continue;
       }
       if (st.phase === 'boss' && st.boss) {
         if (bossSeenAt < 0) {
           bossSeenAt = st.t;
           await expect(page.locator('#bossbar')).toBeVisible();
+          // slower clock in the boss fight: the 100 ms aim updates track the moving boss more closely
+          await page.evaluate(() => (window.__DD__!.loop.timeScale = 3));
         }
         // manual aim with the real mouse at the moving boss (manual aim overrides auto-aim)
         const pos = await page.evaluate(({ x, z }) => window.__DD__!.rig.worldToScreen(x, 1.2, z, window.innerWidth, window.innerHeight), st.boss);

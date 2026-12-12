@@ -1,17 +1,35 @@
 # DEAD DISTRICT
 
 **Isometrischer 3D-Zombie-Arcade-Survival-Shooter für Smartphones, Tablets und Desktop-Browser.**
-Version **0.1.2-alpha** – öffentliche Alpha-Testversion (technischer Prototyp).
+Version **0.2.0-alpha** (Phase 02 – Combat & Progression) – Alpha-Testversion.
+
+> **Hinweis:** 0.2.0-alpha ist noch **nicht veröffentlicht**. Unter dem Spiel-Link läuft bis zur Freigabe
+> durch die Projektleitung weiterhin **0.1.2-alpha**.
 
 **▶ Spielen:** https://jurian2023-eng.github.io/dead-district/ (Querformat; Desktop oder Smartphone/Tablet)
 
-![Kampf an der Kreuzung](docs/screenshots/03-combat.jpg)
+![Gegnertypen, Loot und HUD](docs/screenshots/10-enemies-loot-hud.jpg)
+![THE BUTCHER – Charge-Telegraph](docs/screenshots/13-boss-charge-telegraph.jpg)
 
 Verdeckende Gebäude werden automatisch ausgeblendet (seit 0.1.2, vorher/nachher):
 ![Gebäude-Occlusion vorher/nachher](docs/screenshots/07-occlusion-single-building.jpg)
 
 Halte fünf Minuten lang die Kreuzung im gefallenen Quarantäne-Bezirk. Die Stadt ist dunkel, deine
-Taschenlampe ist deine wichtigste Waffe – und jede Minute rollt eine neue Welle heran.
+Taschenlampe ist deine wichtigste Waffe – und jede Minute rollt eine neue Welle heran. Danach kommt
+**THE BUTCHER**: Die Runde ist erst gewonnen, wenn der Boss fällt (Zeitlimit 2:30).
+
+**Neu in 0.2.0-alpha:**
+- **XP und Level:** Gegner lassen XP-Kugeln fallen. Jeder Level-up pausiert das Spiel und bietet
+  3 von 14 Upgrades (common/rare/epic, mit Maximalstufen).
+- **Waffen:** M-19 Sidearm, Breacher (Schrot), Viper (SMG), Sentinel (Sturmgewehr), alle mit
+  Reservemunition. Die Sidearm hat unbegrenzte Munition.
+- **Loot:** kleine und große Heilung, Munition, Schaden- und Tempo-Boost, Waffenfunde, Versorgungsabwürfe.
+- **Gegner:** Runner (schnell, ab 0:45) und Brute (Tank mit sichtbar angekündigtem Schlag, ab 2:00).
+- **Boss THE BUTCHER:** angekündigte Slam- und Charge-Angriffe mit Bodenmarkierung, Roar ruft Runner,
+  Wutphase unter 30 % HP.
+- **Ergebnisbildschirm:** Level, XP, Kills pro Typ, genutzte Waffen, gewählte Upgrades, Boss besiegt, Punkte.
+
+Startwerte: [docs/BALANCING.md](docs/BALANCING.md).
 
 ## Schnellstart
 
@@ -36,6 +54,8 @@ selben WLAN auf dem Gerät öffnen (Querformat).
 | Schießen | linke Maustaste / Leertaste | rechten Stick über ~35 % auslenken |
 | Auto-Fire | Einstellungen | **AUTO**-Taste oben rechts (zielt automatisch auf den nächsten Zombie) |
 | Nachladen | R (automatisch bei leerem Magazin) | automatisch |
+| Waffe wechseln | Q / Mausrad / Klick auf die Waffenanzeige | Waffenanzeige unten Mitte antippen |
+| Upgrade wählen (Level-up) | Karte anklicken oder 1 / 2 / 3 | Karte antippen |
 | Pause | P / Esc | **II**-Taste |
 | Performance-Overlay | F3 | Einstellungen → „Show FPS“ |
 | Diagnosebericht | Einstellungen → DIAGNOSTICS | Einstellungen → DIAGNOSTICS → COPY REPORT |
@@ -51,6 +71,8 @@ selben WLAN auf dem Gerät öffnen (Querformat).
    Geräte-/Leistungswerte und wird nicht automatisch gesendet.
 5. Optional: App wechseln und zurückkehren (Spiel muss pausieren), Gerät hochkant drehen (Hinweis muss
    erscheinen), nach Game Over **PLAY AGAIN**.
+6. Ab 0.2.0: Level-up-Karten antippen (es darf dabei weder geschossen noch gelaufen werden), Waffe über die
+   Waffenanzeige wechseln, auf Lesbarkeit der Boss-Markierungen achten.
 
 ## Tests
 
@@ -79,6 +101,8 @@ sind nicht repräsentativ.
 - [ROADMAP.md](ROADMAP.md) – Phasen 01–08
 - [CHANGELOG.md](CHANGELOG.md) – Änderungen
 - [docs/PHASE_01_REPORT.md](docs/PHASE_01_REPORT.md) – Abschlussbericht Phase 01 (Tests, Messungen, offene Punkte)
+- [docs/PHASE_02_REPORT.md](docs/PHASE_02_REPORT.md) – Bericht Phase 02 (Systeme, Tests, Performance, offene Punkte)
+- [docs/BALANCING.md](docs/BALANCING.md) – Balancing-Startwerte (XP, Upgrades, Waffen, Gegner, Boss, Loot)
 - `docs/screenshots/` – echte Screenshots aus dem laufenden Build
 
 ## Technik in Kürze

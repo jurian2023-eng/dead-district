@@ -1,5 +1,5 @@
 /** Central gameplay tuning. Values are data, so balancing never touches system code. */
-export const VERSION = '0.1.2-alpha';
+export const VERSION = '0.2.0-alpha';
 
 export const ROUND = {
   /** survival part; afterwards THE BUTCHER appears (boss fight, see BOSS.timeLimit) */

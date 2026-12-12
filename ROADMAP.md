@@ -24,12 +24,19 @@ Status-Legende: ✅ erledigt · 🟡 teilweise · ⬜ offen
 - ✅ Schatten ausgeblendeter Gebäude, gleiche Draw Calls, alle Qualitätsstufen, Chromium + WebKit
 - ⬜ Bestätigung auf echtem iPhone/Android
 
-## Phase 02 – Combat & Progression
-- Weitere Waffen (Schrotflinte, SMG, Gewehr, Nahkampf), Waffenwechsel, Munitions-Pickups
-- Roguelite-Level-ups während der Runde (Erfahrungs-Drops, 3-aus-N-Upgradewahl)
-- Neue Gegnertypen: Runner (schnell), Brute (Tank), Spitter (Fernkampf); erster Boss
-- Trefferzonen/Headshots, Schadenszahlen, Kill-Combos
-- Gamepad-Unterstützung
+## Phase 02 – Combat & Progression (v0.2.0-alpha) 🟡 Kontrollpunkt – wartet auf Freigabe
+- ✅ XP-Drops (Pooling, Verschmelzen, Limit 90), Level-Kurve, XP-Leiste und Level-Anzeige
+- ✅ Level-up-Menü: 3 Karten pro Level, Touch, Maus und Tasten 1–3, pausiert und blockiert Spiel-Eingaben
+- ✅ 14 datengetriebene Upgrades: Seltenheiten, Maximalstufen, Grenzen, Ersatzkarte
+- ✅ Waffen Breacher, Viper und Sentinel plus Sidearm; Reservemunition, Waffenwechsel, Waffenfunde
+- ✅ Loot: Heilung klein/groß, Munition, Schaden- und Tempo-Boost; Lebensdauer, Limits, keine Drops in Hindernissen
+- ✅ Runner und Brute (eigene Optik und Animation, Brute-Telegraph), dynamischer Gegnermix
+- ✅ Boss THE BUTCHER: Slam, Charge und Roar mit Telegraph, Wutphase, Bossleiste, Zeitlimit, Sieg nur durch Boss-Kill
+- ✅ Ergebnisbildschirm (Level, XP, Kills pro Typ, Waffen, Upgrades, Boss, Punkte)
+- ✅ Unit- und Browser-Tests inkl. vollständiger Runde (Chromium + WebKit), Screenshots, Performance-Vergleich
+- ⬜ Balancing mit echten Spielern und auf echten Smartphones bestätigen
+- ➡ verschoben: Spitter (Fernkampf-Gegner), Nahkampfwaffe, Trefferzonen/Headshots,
+  Schadenszahlen, Kill-Combos, Gamepad – nicht Teil des Phase-02-Auftrags, Kandidaten für spätere Phasen
 
 ## Phase 03 – World & Missions
 - Mehrere Bezirke als Module (Tankstelle, Krankenhaus-Vorplatz, Park, U-Bahn-Eingang)
