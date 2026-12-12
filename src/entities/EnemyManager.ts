@@ -6,7 +6,7 @@ import type { CollisionWorld } from '../world/CollisionWorld';
 import type { NavField } from '../world/NavField';
 import type { Player } from './Player';
 import { Zombie } from './Zombie';
-import type { EnemyTypeDef } from './EnemyTypes';
+import { BOSS, type EnemyTypeDef } from './EnemyTypes';
 import { applyDamage } from '../combat/Damage';
 
 export const DEATH_DURATION = 2.4;
@@ -50,10 +50,11 @@ export class EnemyManager {
   }
 
   /** Apply damage from any source. Returns true when this killed the zombie. */
-  damage(zb: Zombie, amount: number, dirX: number, dirZ: number, knockback: number): boolean {
+  damage(zb: Zombie, amount: number, dirX: number, dirZ: number, knockback: number, crit = false): boolean {
     if (!zb.alive) return false;
     zb.hp = applyDamage(zb.hp, amount);
     zb.flash = 0.12;
+    zb.lastCrit = crit;
     const kb = knockback / zb.type.mass;
     zb.kx += dirX * kb;
     zb.kz += dirZ * kb;
@@ -64,11 +65,11 @@ export class EnemyManager {
       zb.deathTime = 0;
       zb.deathYaw = yawFromDir(dirX, dirZ);
       this.aliveCount--;
-    } else if (zb.state !== 'attack' || zb.stateTime < zb.type.windup * 0.5) {
+    } else if (!zb.type.noStagger && (zb.state !== 'attack' || zb.stateTime < zb.type.windup * 0.5)) {
       zb.state = 'stagger';
       zb.stateTime = 0;
     }
-    this.events.emit('zombieHit', { x: zb.x, z: zb.z, damage: amount, dirX, dirZ, killed });
+    this.events.emit('zombieHit', { x: zb.x, z: zb.z, damage: amount, dirX, dirZ, killed, crit, kind: zb.type.id });
     return killed;
   }
 
@@ -102,10 +103,112 @@ export class EnemyManager {
     this.aliveCount = alive;
   }
 
+  private hurtPlayer(player: Player, amount: number): void {
+    if (player.takeDamage(amount)) this.events.emit('playerHit', { damage: player.lastDamage, hp: player.hp });
+    if (!player.alive) this.events.emit('playerDied', {});
+  }
+
+  /**
+   * THE BUTCHER's special attacks. Returns true while a special attack controls the boss
+   * (movement handled here), false to fall through to the normal chase / melee logic.
+   *  - SLAM: 1.1 s windup with ground ring, then damage inside the ring → step out to dodge.
+   *  - CHARGE: 0.9 s aim with a warning lane, then a straight rush → side-step to dodge;
+   *    hitting a wall or finishing leaves him standing still (punish window).
+   *  - ROAR (below 50 % HP): summons a few adds.
+   */
+  private thinkBoss(zb: Zombie, dt: number, player: Player, world: CollisionWorld, distP: number, dxp: number, dzp: number): boolean {
+    const enraged = zb.hp < zb.maxHp * BOSS.enrage;
+    if (zb.special === 'none') {
+      zb.nextSpecial -= dt;
+      if (zb.nextSpecial > 0 || !player.alive || zb.state === 'attack') return false;
+      // choose the next special: slam when close, charge at range, roar in phase 2
+      const phase2 = zb.hp < zb.maxHp * BOSS.phase2;
+      let next: 'slam' | 'charge' | 'roar' = distP < BOSS.slamRadius + 1 ? 'slam' : 'charge';
+      if (phase2 && zb.specialCount % 3 === 2) next = 'roar';
+      else if (zb.specialCount % 2 === 1 && distP < 9) next = next === 'slam' ? 'charge' : 'slam';
+      zb.special = next;
+      zb.specialTime = 0;
+      zb.specialHit = false;
+      zb.specialCount++;
+      zb.state = 'chase';
+      zb.stateTime = 0;
+      if (next === 'charge') {
+        zb.chargeX = dxp / distP;
+        zb.chargeZ = dzp / distP;
+      }
+      this.events.emit('bossTelegraph', { kind: next, x: zb.x, z: zb.z, dirX: zb.chargeX, dirZ: zb.chargeZ });
+    }
+    zb.specialTime += dt;
+    zb.vx = zb.vz = 0;
+    const st = zb.specialTime;
+    switch (zb.special) {
+      case 'slam':
+        zb.yaw = rotateTowards(zb.yaw, yawFromDir(dxp, dzp), 2 * dt);
+        if (st >= BOSS.slamWindup && !zb.specialHit) {
+          zb.specialHit = true;
+          const hit = player.alive && distP <= BOSS.slamRadius + player.radius;
+          if (hit) this.hurtPlayer(player, BOSS.slamDamage);
+          this.events.emit('bossSlam', { x: zb.x, z: zb.z, radius: BOSS.slamRadius, hit });
+        }
+        if (st >= BOSS.slamWindup + BOSS.slamRecover) this.endSpecial(zb, enraged);
+        return true;
+      case 'charge': // aiming: track the player slowly, lane follows
+        if (st < BOSS.chargeWindup * 0.6) {
+          const a = rotateTowards(Math.atan2(zb.chargeX, zb.chargeZ), yawFromDir(dxp, dzp), 1.2 * dt);
+          zb.chargeX = Math.sin(a);
+          zb.chargeZ = Math.cos(a);
+        }
+        zb.yaw = Math.atan2(zb.chargeX, zb.chargeZ);
+        if (st >= BOSS.chargeWindup) {
+          zb.special = 'charging';
+          zb.specialTime = 0;
+          this.events.emit('bossCharge', { x: zb.x, z: zb.z, dirX: zb.chargeX, dirZ: zb.chargeZ });
+        }
+        return true;
+      case 'charging': {
+        const sp = BOSS.chargeSpeed;
+        const ox = zb.x, oz = zb.z;
+        world.resolveCircle(zb.x + zb.chargeX * sp * dt, zb.z + zb.chargeZ * sp * dt, zb.radius, this.tmp);
+        zb.x = this.tmp.x;
+        zb.z = this.tmp.z;
+        const moved = Math.hypot(zb.x - ox, zb.z - oz);
+        zb.animPhase += moved * 1.6;
+        if (!zb.specialHit && player.alive && Math.hypot(player.x - zb.x, player.z - zb.z) < zb.radius + player.radius + 0.25) {
+          zb.specialHit = true;
+          this.hurtPlayer(player, BOSS.chargeDamage);
+        }
+        if (st >= BOSS.chargeMaxTime || moved < sp * dt * 0.3) {
+          zb.special = 'recover';
+          zb.specialTime = 0;
+          this.events.emit('bossSlam', { x: zb.x, z: zb.z, radius: 0, hit: false });
+        }
+        return true;
+      }
+      case 'recover':
+        if (st >= BOSS.chargeRecover) this.endSpecial(zb, enraged);
+        return true;
+      case 'roar':
+        if (st >= BOSS.roarWindup && !zb.specialHit) {
+          zb.specialHit = true;
+          this.events.emit('bossRoar', { x: zb.x, z: zb.z, count: BOSS.roarAdds });
+        }
+        if (st >= BOSS.roarWindup + 0.4) this.endSpecial(zb, enraged);
+        return true;
+    }
+    return false;
+  }
+
+  private endSpecial(zb: Zombie, enraged: boolean): void {
+    zb.special = 'none';
+    zb.specialTime = 0;
+    zb.nextSpecial = (BOSS.specialMin + this.rand() * (BOSS.specialMax - BOSS.specialMin)) * (enraged ? BOSS.enrageCooldown : 1);
+  }
+
   private think(zb: Zombie, dt: number, player: Player, world: CollisionWorld, nav: NavField): void {
     const t = zb.type;
     const dxp = player.x - zb.x, dzp = player.z - zb.z;
     const distP = Math.hypot(dxp, dzp) || 1e-6;
+    if (t.boss && this.thinkBoss(zb, dt, player, world, distP, dxp, dzp)) return;
     const reach = zb.radius + player.radius + t.attackRange;
     let desX = 0, desZ = 0;
     let speedF = 1;
@@ -124,10 +227,7 @@ export class EnemyManager {
       desZ = dzp / distP;
       if (!zb.attackHit && zb.stateTime >= t.windup) {
         zb.attackHit = true;
-        if (player.alive && distP <= reach + 0.35) {
-          if (player.takeDamage(t.damage)) this.events.emit('playerHit', { damage: t.damage, hp: player.hp });
-          if (!player.alive) this.events.emit('playerDied', {});
-        }
+        if (player.alive && distP <= reach + 0.35) this.hurtPlayer(player, t.damage);
         this.events.emit('zombieAttack', { x: zb.x, z: zb.z });
       }
       if (zb.stateTime >= t.windup + 0.35) {
@@ -164,19 +264,20 @@ export class EnemyManager {
 
     // separation from neighbours (soft steering + hard overlap fix)
     let sx = 0, sz = 0;
-    const near = this.hash.query(zb.x, zb.z, SEPARATION_RADIUS, this.near);
+    const sepR = Math.max(SEPARATION_RADIUS, zb.radius + 0.75); // big enemies push further
+    const near = this.hash.query(zb.x, zb.z, sepR, this.near);
     for (let j = 0; j < near.length; j++) {
       const o = near[j];
       if (o === zb) continue;
       const ox = zb.x - o.x, oz = zb.z - o.z;
       const d2 = ox * ox + oz * oz;
       const minD = zb.radius + o.radius;
-      if (d2 > SEPARATION_RADIUS * SEPARATION_RADIUS || d2 === 0) {
+      if (d2 > sepR * sepR || d2 === 0) {
         if (d2 === 0) { sx += (zb.id % 2 ? 1 : -1) * 0.5; }
         continue;
       }
       const d = Math.sqrt(d2);
-      const w = (SEPARATION_RADIUS - d) / SEPARATION_RADIUS;
+      const w = (sepR - d) / sepR;
       sx += (ox / d) * w;
       sz += (oz / d) * w;
       if (d < minD) {
@@ -194,6 +295,7 @@ export class EnemyManager {
       desZ /= dl;
     }
 
+    if (t.boss && zb.hp < zb.maxHp * BOSS.enrage) speedF *= BOSS.enrageSpeed;
     const targetVx = desX * zb.speed * speedF, targetVz = desZ * zb.speed * speedF;
     const k = Math.min(1, 8 * dt);
     zb.vx += (targetVx - zb.vx) * k;

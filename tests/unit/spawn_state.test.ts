@@ -91,14 +91,19 @@ describe('GameSession states', () => {
     s.update(1 / 60, idle);
     expect(s.stats.time).toBeGreaterThan(t);
   });
-  it('surviving the full round ends in victory', () => {
+  it('surviving the 5-minute survival phase leads into the boss fight (not straight to victory)', () => {
     const s = new GameSession({ seed: 6 });
     s.startRound();
     s.player.invuln = 1e9; // god mode for this test
-    for (let i = 0; i < 60 * 301 && s.fsm.state === 'playing'; i++) s.update(1 / 60, idle);
-    expect(s.fsm.state).toBe('victory');
-    expect(s.lastResult?.survived).toBe(true);
-    expect(s.lastResult!.time).toBeGreaterThanOrEqual(300);
+    for (let i = 0; i < 60 * 306; i++) {
+      if (s.fsm.state === 'levelup') s.chooseUpgrade(0);
+      else s.update(1 / 60, idle);
+      if (s.phase === 'boss') break;
+    }
+    expect(s.fsm.state).toBe('playing');
+    expect(s.phase).toBe('boss');
+    expect(s.boss?.alive).toBe(true);
+    expect(s.lastResult).toBeNull();
   });
   it('quit to menu clears enemies', () => {
     const s = new GameSession({ seed: 7 });
