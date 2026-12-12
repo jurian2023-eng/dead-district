@@ -1,0 +1,10 @@
+{
+  "name": "DEAD DISTRICT",
+  "short_name": "Dead District",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

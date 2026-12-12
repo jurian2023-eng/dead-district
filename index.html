@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07090c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="DEAD DISTRICT – isometric 3D zombie survival shooter for mobile and desktop browsers." />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>DEAD DISTRICT</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage"></div>
+      <div id="vignette"></div>
+      <div id="touch-layer" class="hidden">
+        <div class="stick" id="stick-left"><div class="knob"></div></div>
+        <div class="stick" id="stick-right"><div class="knob"></div></div>
+      </div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-tl">
+          <div class="hp"><div class="hp-fill" id="hp-fill"></div><span id="hp-text">100</span></div>
+        </div>
+        <div class="hud-tc">
+          <div id="timer">5:00</div>
+          <div class="sub" id="wave-label">SURVIVE</div>
+        </div>
+        <div class="hud-tr">
+          <div class="kills"><span id="kills">0</span><small>KILLS</small></div>
+          <button class="icon-btn" id="btn-auto" aria-label="Toggle auto fire">AUTO</button>
+          <button class="icon-btn" id="btn-pause" aria-label="Pause">II</button>
+        </div>
+        <div class="hud-bc">
+          <div class="ammo"><span id="ammo">14</span><small id="weapon-name">M-19 SIDEARM</small></div>
+          <div class="reload" id="reload"><div id="reload-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="toast"></div>
+
+      <section id="menu" class="screen hidden">
+        <div class="panel title-panel">
+          <h1>DEAD<span>DISTRICT</span></h1>
+          <p class="tagline">Quarantine Zone 7 has fallen. Hold the crossing.</p>
+          <button class="btn primary" id="btn-start">START</button>
+          <button class="btn" id="btn-settings">SETTINGS</button>
+          <div class="best" id="best"></div>
+          <div class="controls" id="controls-hint"></div>
+          <div class="version" id="version"></div>
+        </div>
+      </section>
+
+      <section id="pause" class="screen hidden">
+        <div class="panel">
+          <h2>PAUSED</h2>
+          <button class="btn primary" id="btn-resume">RESUME</button>
+          <button class="btn" id="btn-pause-settings">SETTINGS</button>
+          <button class="btn" id="btn-quit">QUIT TO MENU</button>
+        </div>
+      </section>
+
+      <section id="settings" class="screen hidden">
+        <div class="panel">
+          <h2>SETTINGS</h2>
+          <label class="row">Graphics
+            <select id="set-quality">
+              <option value="auto">Auto</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label class="row">Auto fire <input type="checkbox" id="set-autofire" /></label>
+          <label class="row">Sound <input type="checkbox" id="set-sound" /></label>
+          <label class="row">Show FPS <input type="checkbox" id="set-fps" /></label>
+          <p class="note">Switching to/from "Low" fully applies after reload.</p>
+          <button class="btn" id="btn-diag">DIAGNOSTICS</button>
+          <button class="btn primary" id="btn-settings-back">BACK</button>
+        </div>
+      </section>
+
+      <section id="diag" class="screen hidden">
+        <div class="panel diag-panel">
+          <h2>DIAGNOSTICS</h2>
+          <pre id="diag-text"></pre>
+          <p class="note">Shown and copied locally only – nothing is sent anywhere. For gameplay values open this from the pause menu during a round.</p>
+          <button class="btn primary" id="btn-diag-copy">COPY REPORT</button>
+          <span class="note" id="diag-copied"></span>
+          <button class="btn" id="btn-diag-back">BACK</button>
+        </div>
+      </section>
+
+      <section id="result" class="screen hidden">
+        <div class="panel">
+          <h2 id="result-title">YOU DIED</h2>
+          <table class="stats" id="result-stats"></table>
+          <p class="newbest" id="result-best"></p>
+          <button class="btn primary" id="btn-retry">PLAY AGAIN</button>
+          <button class="btn" id="btn-menu">MENU</button>
+        </div>
+      </section>
+
+      <div id="rotate" class="overlay hidden"><div class="phone"></div><p>Rotate your device to landscape</p></div>
+      <div id="ctxlost" class="overlay hidden"><p>Graphics context lost – restoring…</p></div>
+      <div id="fatal" class="overlay hidden"><p id="fatal-msg"></p></div>
+      <div id="perf" class="hidden"></div>
+      <div id="loading" class="overlay"><p>LOADING DISTRICT…</p></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
