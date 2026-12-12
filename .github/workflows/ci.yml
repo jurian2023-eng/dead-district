@@ -1,18 +1,45 @@
 name: CI
-# Build + unit tests only. No deployment (GitHub Pages publishing requires an explicit release decision).
+# Build + unit tests + browser tests. Runs on every push to working branches and on PRs to main.
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: ['claude/**']
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-test:
+  build-unit:
+    name: Build + unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run check:public
       - run: npm test
+
+  e2e:
+    name: Browser tests (Chromium + WebKit)
+    needs: build-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build && npm run build:e2e
+      # @docs (screenshot generation) and @perf (software-rendering benchmark) are run locally only
+      - run: npx playwright test --trace off --grep-invert "@docs|@perf"

@@ -101,3 +101,9 @@ table.stats td:last-child { text-align: right; font-weight: 700; font-variant-nu
   .panel { gap: 7px; }
   .tagline { display: none; }
 }
+
+/* ---------- Diagnostics ---------- */
+.diag-panel { max-width: min(640px, 96vw); }
+#diag-text { margin: 0; text-align: left; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #b9e6b9;
+  background: rgba(0,0,0,.55); border: 1px solid rgba(232,220,200,.15); border-radius: 4px; padding: 8px 10px;
+  white-space: pre-wrap; word-break: break-word; max-width: 100%; user-select: text; -webkit-user-select: text; }

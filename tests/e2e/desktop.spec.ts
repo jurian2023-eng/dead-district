@@ -182,7 +182,7 @@ test.describe('desktop gameplay (Chromium, SwiftShader software WebGL)', () => {
     });
   }
 
-  test('rendering performance vs enemy count (software WebGL – NOT representative of real GPUs)', async ({ page }) => {
+  test('rendering performance vs enemy count (software WebGL – NOT representative of real GPUs) @perf', async ({ page }) => {
     test.setTimeout(240_000);
     await boot(page);
     const results: Record<string, unknown>[] = [];

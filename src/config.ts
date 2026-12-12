@@ -1,5 +1,5 @@
 /** Central gameplay tuning. Values are data, so balancing never touches system code. */
-export const VERSION = '0.1.0-alpha';
+export const VERSION = '0.1.1-alpha';
 
 export const ROUND = {
   durationSec: 300, // ~5 minute survival round
@@ -17,8 +17,9 @@ export const PLAYER = {
 
 export const CAMERA = {
   fov: 38,
-  height: 17.5,
-  distance: 12.5,
+  // 0.1.1: slightly flatter (~49° instead of ~54°) – better character silhouettes, same overview
+  height: 15.5,
+  distance: 13.5,
   followLambda: 6,
   lookAhead: 2.6,
 };

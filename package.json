@@ -1,8 +1,8 @@
 {
   "name": "dead-district",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "private": true,
-  "description": "DEAD DISTRICT – isometric 3D zombie arcade survival shooter for mobile and desktop browsers.",
+  "description": "DEAD DISTRICT \u2013 isometric 3D zombie arcade survival shooter for mobile and desktop browsers.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,8 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --trace off",
-    "test:all": "npm run build && npm test && npm run test:e2e"
+    "test:e2e": "npm run build:e2e && playwright test --trace off",
+    "test:all": "npm run build && npm run check:public && npm test && npm run test:e2e",
+    "build:e2e": "vite build --mode e2e --outDir dist-e2e",
+    "check:public": "node scripts/check-public-build.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

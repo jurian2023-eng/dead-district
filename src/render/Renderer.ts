@@ -29,7 +29,7 @@ export class Renderer {
     container.appendChild(this.canvas);
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
-    this.gl.toneMappingExposure = 1.25;
+    this.gl.toneMappingExposure = 1.4;
     this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.applyQuality(quality);
 

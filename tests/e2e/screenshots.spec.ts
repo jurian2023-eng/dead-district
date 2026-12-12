@@ -4,7 +4,7 @@ import { boot, waitState, waitSimTime } from './helpers';
 /** Captures documentation screenshots of the real rendered game (software WebGL in CI). */
 test.use({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
 
-test('documentation screenshots', async ({ page }) => {
+test('documentation screenshots @docs', async ({ page }) => {
   test.setTimeout(180_000);
   await boot(page);
   await page.evaluate(() => window.__DD__!.applySettings({ quality: 'high' }));
@@ -48,7 +48,7 @@ test('documentation screenshots', async ({ page }) => {
 
 test.describe('mobile screenshot', () => {
   test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-  test('emulated phone landscape HUD', async ({ page }) => {
+  test('emulated phone landscape HUD @docs', async ({ page }) => {
     test.setTimeout(120_000);
     await boot(page);
     await page.tap('#btn-start');

@@ -13,6 +13,12 @@ Status-Legende: ✅ erledigt · 🟡 teilweise · ⬜ offen
 - ✅ Unit- und Browser-Tests, Screenshots, Dokumentation
 - ⬜ Messung auf echten Smartphones/Tablets (siehe Bericht)
 
+## Phase 01.1 – Deployment, Stabilisierung & Mobile Validation (v0.1.1-alpha)
+- ✅ Lauf-Animation (seitwärts/rückwärts), Helligkeit, Erkennbarkeit, Kamerawinkel
+- ✅ Debug-Hook aus öffentlichem Build entfernt, Diagnoseansicht mit Kopierfunktion
+- ✅ WebKit-Tests, Public-Build-Tests, CI, GitHub-Pages-Workflow
+- ⬜ Rückmeldungen echter Smartphone-Tests (Diagnoseberichte) auswerten
+
 ## Phase 02 – Combat & Progression
 - Weitere Waffen (Schrotflinte, SMG, Gewehr, Nahkampf), Waffenwechsel, Munitions-Pickups
 - Roguelite-Level-ups während der Runde (Erfahrungs-Drops, 3-aus-N-Upgradewahl)

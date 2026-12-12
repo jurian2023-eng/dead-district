@@ -346,7 +346,7 @@ export class CityBuilder {
     lens.receiveShadow = false;
     if (l.state !== 'off') {
       const ox = l.x + Math.sin(l.yaw) * 1.8, oz = l.z + Math.cos(l.yaw) * 1.8;
-      const poolMat = l.state === 'flicker' ? this.m.poolFlicker : this.m.pool(0xffb766, 0.5);
+      const poolMat = l.state === 'flicker' ? this.m.poolFlicker : this.m.pool(0xffb766, 0.62);
       const p = this.flat(11, 11, poolMat, ox, 0.17, oz);
       p.receiveShadow = false;
     }

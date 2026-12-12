@@ -4,7 +4,7 @@ import type { VirtualJoystick } from '../input/VirtualJoystick';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-export type ScreenId = 'menu' | 'pause' | 'settings' | 'result' | null;
+export type ScreenId = 'menu' | 'pause' | 'settings' | 'result' | 'diag' | null;
 
 export interface UICallbacks {
   start(): void;
@@ -14,6 +14,7 @@ export interface UICallbacks {
   retry(): void;
   toggleAuto(): void;
   settingsChanged(s: Partial<Settings>): void;
+  diagnostics(): string;
 }
 
 export const fmtTime = (s: number): string => {
@@ -53,7 +54,10 @@ export class UIManager {
     loading: $('loading'),
   };
 
+  private diagFn: () => string;
+
   constructor(cb: UICallbacks, version: string) {
+    this.diagFn = cb.diagnostics;
     const click = (id: string, fn: () => void) =>
       $(id).addEventListener('click', (e) => {
         e.stopPropagation();
@@ -67,6 +71,12 @@ export class UIManager {
     click('btn-retry', () => cb.retry());
     click('btn-menu', () => cb.quit());
     click('btn-settings-back', () => this.show(this.settingsReturn));
+    click('btn-diag', () => {
+      this.show('diag');
+      this.refreshDiagnostics();
+    });
+    click('btn-diag-back', () => this.show('settings'));
+    click('btn-diag-copy', () => void this.copyDiagnostics());
     click('btn-pause', () => cb.pause());
     click('btn-auto', () => cb.toggleAuto());
     // HUD buttons must not start joysticks
@@ -87,7 +97,7 @@ export class UIManager {
   }
 
   show(id: ScreenId): void {
-    for (const s of ['menu', 'pause', 'settings', 'result']) $(s).classList.toggle('hidden', s !== id);
+    for (const s of ['menu', 'pause', 'settings', 'result', 'diag']) $(s).classList.toggle('hidden', s !== id);
     this.screen = id;
   }
 
@@ -190,6 +200,42 @@ export class UIManager {
     const nb = [best.score && 'SCORE', best.kills && 'KILLS', best.time && 'TIME'].filter(Boolean);
     $('result-best').textContent = nb.length ? `NEW BEST: ${nb.join(' · ')}` : '';
     this.show('result');
+  }
+
+  refreshDiagnostics(): void {
+    if (this.screen === 'diag') $('diag-text').textContent = this.diagFn();
+  }
+
+  /** Copies the compact report: Clipboard API (secure contexts), fallback execCommand for old WebKit. */
+  async copyDiagnostics(): Promise<boolean> {
+    const text = this.diagFn();
+    $('diag-text').textContent = text;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+    }
+    $('diag-copied').textContent = ok ? 'Copied to clipboard ✓' : 'Copy failed – select the text above and copy it manually';
+    return ok;
   }
 
   setOverlay(id: 'rotate' | 'ctxlost', on: boolean): void {

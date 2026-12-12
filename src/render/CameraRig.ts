@@ -18,6 +18,10 @@ export class CameraRig {
   private ndc = new THREE.Vector2();
   private hit = new THREE.Vector3();
   private tmpSphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
+  /** <1 moves the camera closer (bigger characters) on small screens. */
+  zoom = 1;
+  height: number = CAMERA.height;
+  distance: number = CAMERA.distance;
 
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(CAMERA.fov, aspect, 1, 160);
@@ -28,6 +32,11 @@ export class CameraRig {
     // portrait / narrow screens: widen vertical FOV so the playfield width stays readable
     this.camera.fov = aspect < 1.3 ? CAMERA.fov * 1.25 : CAMERA.fov;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Small screens (phones) get a closer camera so characters stay readable. */
+  setViewport(w: number, h: number): void {
+    this.zoom = smallScreenZoom(w, h);
   }
 
   snapTo(x: number, z: number): void {
@@ -52,7 +61,7 @@ export class CameraRig {
   private apply(_dt: number): void {
     const s = this.trauma * this.trauma * 0.45;
     const sx = s ? Math.sin(this.time * 61) * s : 0, sz = s ? Math.cos(this.time * 47) * s : 0;
-    this.camera.position.set(this.focus.x + sx, CAMERA.height, this.focus.z + CAMERA.distance + sz);
+    this.camera.position.set(this.focus.x + sx, this.height * this.zoom, this.focus.z + this.distance * this.zoom + sz);
     this.camera.lookAt(this.focus.x + sx * 0.5, 0, this.focus.z + sz * 0.5);
     this.camera.updateMatrixWorld();
     this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
@@ -72,4 +81,12 @@ export class CameraRig {
     this.ground.constant = -y;
     return this.ray.ray.intersectPlane(this.ground, this.hit);
   }
+}
+
+/** Camera distance factor by CSS viewport size: 1 on desktop/tablet, down to 0.84 on small phones. */
+export function smallScreenZoom(w: number, h: number): number {
+  const m = Math.min(w, h);
+  if (m >= 600) return 1;
+  if (m <= 340) return 0.84;
+  return 0.84 + ((m - 340) / 260) * 0.16;
 }

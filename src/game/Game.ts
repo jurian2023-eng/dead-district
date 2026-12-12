@@ -14,7 +14,8 @@ import { UIManager } from '../ui/UIManager';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SaveSystem, browserStorage, type Settings } from '../save/SaveSystem';
 import { PerfMonitor } from '../perf/PerfMonitor';
-import { currentDeviceHints, resolveQuality, type QualityProfile } from '../render/Quality';
+import { currentDeviceHints, detectQuality, resolveQuality, type QualityProfile } from '../render/Quality';
+import { formatDiagnostics } from '../perf/Diagnostics';
 import type { PlayerInput } from '../entities/Player';
 
 /**
@@ -57,8 +58,8 @@ export class Game {
     // --- scene & atmosphere ---
     const fogColor = new THREE.Color(0x0b1016);
     this.scene.background = fogColor;
-    this.scene.fog = new THREE.FogExp2(fogColor, 0.017);
-    this.scene.add(new THREE.HemisphereLight(0x7088b0, 0x2a2018, 1.9));
+    this.scene.fog = new THREE.FogExp2(fogColor, 0.015);
+    this.scene.add(new THREE.HemisphereLight(0x7a92bc, 0x30261c, 2.3));
     this.moon = new THREE.DirectionalLight(0xa8bce8, 2.1);
     this.moon.shadow.camera.left = this.moon.shadow.camera.bottom = -30;
     this.moon.shadow.camera.right = this.moon.shadow.camera.top = 30;
@@ -90,6 +91,7 @@ export class Game {
         quit: () => this.quitToMenu(),
         toggleAuto: () => this.applySettings({ autoFire: !this.session.autoFire }),
         settingsChanged: (s) => this.applySettings(s),
+        diagnostics: () => this.diagnostics(),
       },
       VERSION,
     );
@@ -106,12 +108,13 @@ export class Game {
       else if (a === 'debug') this.applySettings({ showFps: !this.save.data.settings.showFps });
       else if (a === 'confirm' && this.session.fsm.is('menu', 'gameover', 'victory') && this.ui.current !== 'settings') this.startRound();
     };
-    window.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
-    window.addEventListener('keydown', () => this.audio.unlock(), { capture: true });
+    // Audio unlock: iOS Safari only honours touchend/click as "user activation" for audio.
+    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, () => this.audio.unlock(), { capture: true });
 
     // --- platform lifecycle ---
     this.renderer.onResize = (w, h) => {
       this.rig.setAspect(w / h);
+      this.rig.setViewport(w, h);
       this.input.setViewportWidth(w);
       this.checkOrientation();
     };
@@ -370,6 +373,10 @@ export class Game {
       this.renderer.setRenderScale(this.perf.renderScale);
     }
     this.perfTimer -= frameDt;
+    if (this.perfTimer <= 0 && this.ui.current === 'diag') {
+      this.perfTimer = 0.5;
+      this.ui.refreshDiagnostics();
+    }
     if (this.save.data.settings.showFps && this.perfTimer <= 0) {
       this.perfTimer = 0.5;
       const info = this.renderer.gl.info;
@@ -381,12 +388,60 @@ export class Game {
     }
   }
 
+  /** Local-only diagnostics report (shown in Settings → Diagnostics, copyable). */
+  diagnostics(): string {
+    const gl = this.renderer.gl.getContext();
+    let gpu = 'unknown';
+    try {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    } catch {
+      /* ignore */
+    }
+    const h = currentDeviceHints();
+    const info = this.renderer.gl.info.render;
+    const s = this.session;
+    return formatDiagnostics({
+      version: VERSION,
+      state: s.fsm.state,
+      fpsNow: this.perf.lastFrameMs ? 1000 / this.perf.lastFrameMs : 0,
+      fpsAvg: this.perf.fps,
+      frameAvgMs: this.perf.avgFrameMs,
+      frameP95Ms: this.perf.p95FrameMs,
+      drawCalls: info.calls,
+      triangles: info.triangles,
+      zombiesAlive: s.enemies.aliveCount,
+      zombiesTotal: s.enemies.list.length,
+      quality: this.quality.level,
+      qualitySetting: this.save.data.settings.quality,
+      autoReason: `auto → ${detectQuality(h)} (touch ${h.touch ? 'yes' : 'no'}, ${h.cores} cores, mem ${h.memoryGb ?? '?'} GB)`,
+      renderScale: this.perf.renderScale,
+      pixelRatio: this.renderer.pixelRatio,
+      cssW: this.renderer.width,
+      cssH: this.renderer.height,
+      bufferW: gl.drawingBufferWidth,
+      bufferH: gl.drawingBufferHeight,
+      dpr: window.devicePixelRatio || 1,
+      screenW: screen.width,
+      screenH: screen.height,
+      webgl: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? 'WebGL 2' : 'WebGL 1',
+      gpu,
+      maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
+      cores: h.cores,
+      memoryGb: h.memoryGb,
+      touch: h.touch,
+      audio: this.audio.state,
+      storage: this.save.available,
+      userAgent: navigator.userAgent,
+    });
+  }
+
   /** Flickering street lamps + police light bars. */
   private animateWorld(): void {
     const t = this.time;
     const flick = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.15 || Math.sin(t * 1.7) > 0.6 ? 1 : 0.08;
     this.lib.lampFlicker.color.setRGB(flick, flick * 0.85, flick * 0.63);
-    this.lib.poolFlicker.opacity = 0.5 * flick;
+    this.lib.poolFlicker.opacity = 0.62 * flick;
     const ph = Math.floor(t * 3) % 2;
     this.lib.policeRed.color.setRGB(ph ? 1 : 0.15, 0.05, 0.05);
     this.lib.policeBlue.color.setRGB(0.05, 0.1, ph ? 0.15 : 1);

@@ -31,6 +31,11 @@ export class AudioSystem {
     if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
   }
 
+  /** 'none' | 'suspended' | 'running' | 'closed' – for diagnostics. */
+  get state(): string {
+    return this.ctx ? this.ctx.state : 'none';
+  }
+
   setEnabled(on: boolean): void {
     this.enabled = on;
     if (this.master) this.master.gain.value = on ? 0.5 : 0;
@@ -40,7 +45,7 @@ export class AudioSystem {
     if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend().catch(() => undefined);
   }
   resume(): void {
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
+    if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => undefined);
   }
 
   private ok(): boolean {

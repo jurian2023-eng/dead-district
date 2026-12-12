@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Player } from '../entities/Player';
-import { lerp } from '../core/math';
+import { lerp, dampFactor } from '../core/math';
+import { legPose } from '../entities/locomotion';
 import type { QualityProfile } from './Quality';
 import type { MaterialLibrary } from './materials';
 
@@ -13,6 +14,8 @@ export class PlayerView {
   private body = new THREE.Group();
   private legL = new THREE.Group();
   private legR = new THREE.Group();
+  private hips = new THREE.Group();
+  private hipYaw = 0;
   private arms = new THREE.Group();
   private torso = new THREE.Group();
   private hurtMats: THREE.MeshStandardMaterial[] = [];
@@ -28,7 +31,9 @@ export class PlayerView {
       this.hurtMats.push(m);
       return m;
     };
-    const jacket = mk(0x2a2f36), vest = mk(0x4a5036), pants = mk(0x1f2633), skin = mk(0xb08468, 0.6), boots = mk(0x15120f), gear = mk(0x3a2f24), hood = mk(0x23272c);
+    // slightly lighter palette than 0.1.0 + faint emissive so the survivor reads on small, dark screens
+    const jacket = mk(0x3a4450), vest = mk(0x5e6840), pants = mk(0x2a3446), skin = mk(0xc09070, 0.6), boots = mk(0x1d1915), gear = mk(0x4a3c2c), hood = mk(0x2f3640);
+    for (const m of this.hurtMats) m.emissive.setHex(0x000000);
     const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
@@ -42,8 +47,9 @@ export class PlayerView {
       leg.position.set(sx, 0.92, 0);
       part(new THREE.CapsuleGeometry(0.09, 0.62, 3, 8), pants, 0, -0.42, 0, leg);
       part(B(0.17, 0.14, 0.28), boots, 0, -0.85, 0.04, leg);
-      this.body.add(leg);
+      this.hips.add(leg);
     }
+    this.body.add(this.hips);
     // torso
     this.torso.position.set(0, 0.95, 0);
     part(B(0.46, 0.6, 0.28), jacket, 0, 0.3, 0, this.torso);
@@ -90,8 +96,8 @@ export class PlayerView {
 
     // readability helpers: ground ring + subtle aim line
     this.ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.55, 0.68, 32).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     this.ring.position.y = 0.05;
     this.root.add(this.ring);
@@ -118,8 +124,11 @@ export class PlayerView {
     this.root.position.set(lerp(p.px, p.x, alpha), 0, lerp(p.pz, p.z, alpha));
     this.root.rotation.y = p.yaw;
     const speedF = Math.min(1, p.speed / 5);
-    // legs swing relative to body facing (good enough for top-down readability)
-    const s = Math.sin(p.walkPhase * 2.2) * 0.7 * speedF;
+    // legs follow the movement direction (strafe / back-pedal) while the torso keeps aiming
+    const pose = legPose(p.vx, p.vz, p.yaw);
+    this.hipYaw += (pose.hipYaw - this.hipYaw) * dampFactor(14, Math.max(dt, 1 / 120));
+    this.hips.rotation.y = this.hipYaw;
+    const s = Math.sin(p.walkPhase * 2.2) * 0.7 * speedF * pose.stride;
     this.legL.rotation.x = s;
     this.legR.rotation.x = -s;
     this.body.position.y = Math.abs(Math.cos(p.walkPhase * 2.2)) * 0.05 * speedF;
@@ -131,7 +140,7 @@ export class PlayerView {
       if (this.muzzleTime <= 0) this.muzzle.visible = false;
     }
     const hurt = p.hurtFlash > 0 ? p.hurtFlash / 0.25 : 0;
-    for (const m of this.hurtMats) m.emissive.setRGB(hurt * 0.8, 0, 0);
+    for (const m of this.hurtMats) m.emissive.setRGB(0.05 + hurt * 0.8, 0.06, 0.07);
     this.aimLine.visible = p.alive;
     this.ring.visible = p.alive;
     // death: fall backwards around the feet

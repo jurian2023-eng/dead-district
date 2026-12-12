@@ -83,7 +83,7 @@ export class MaterialLibrary {
       return m;
     });
     this.lampFlicker = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
-    this.poolFlicker = this.pool(0xffb766, 0.5, 'flick');
+    this.poolFlicker = this.pool(0xffb766, 0.62, 'flick');
     this.policeRed = new THREE.MeshBasicMaterial({ color: 0xff2020 });
     this.policeBlue = new THREE.MeshBasicMaterial({ color: 0x2050ff });
   }

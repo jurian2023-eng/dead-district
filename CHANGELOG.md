@@ -2,6 +2,33 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach SemVer.
 
+## [0.1.1-alpha] – 2026-12-12 – Phase 01.1: Deployment, Stabilisierung & Mobile Validation
+### Hinzugefügt
+- **Diagnoseansicht** (Einstellungen → DIAGNOSTICS): Version, aktuelle/durchschnittliche FPS, Frame-Time
+  (Ø/p95), Draw Calls, Dreiecke, Zombies, Grafikqualität (inkl. Begründung der Auto-Wahl),
+  Render-Skalierung, Pixel-Ratio, Viewport-/Puffer-/Bildschirmauflösung, WebGL-Version, GPU,
+  Gerätekennzahlen. **COPY REPORT** kopiert einen kompakten Textbericht (Clipboard-API mit Fallback).
+  Rein lokal – keine Telemetrie, keine Übertragung.
+- Verständliche Fehlermeldung, wenn WebGL 2 fehlt (unterscheidet „nur WebGL 1“ und „kein WebGL“).
+- Playwright-**WebKit**-Tests (Desktop + iPhone-Emulation) und Tests des **öffentlichen Builds** unter dem
+  GitHub-Pages-Unterpfad `/dead-district/` (Chromium + WebKit).
+- GitHub-Actions-CI (Build, Public-Build-Prüfung, Unit-Tests, Browser-Tests Chromium + WebKit) und
+  Pages-Deployment-Workflow.
+- `npm run build:e2e` (Test-Build mit Debug-Hook) und `npm run check:public` (Prüfung des öffentlichen Builds).
+
+### Geändert
+- Spieler-Beine folgen der Laufrichtung: **Seitwärtslaufen** (Hüfte dreht mit) und **Rückwärtslaufen**
+  (Rückwärtsschritt) bei weiterhin zielendem Oberkörper.
+- Helligkeit/Kontrast moderat erhöht (Belichtung, Umgebungslicht, Laternen-Lichtkegel, weniger Nebel).
+- Bessere Erkennbarkeit: hellere Zombie-Farben + schwaches Eigenleuchten, hellerer Spieler, deutlicherer
+  Spielerring; auf kleinen Displays (< 600 px kurze Seite) rückt die Kamera bis zu 16 % näher.
+- Kamerawinkel geringfügig flacher (~49° statt ~54°) nach Screenshot-Vergleich.
+- Audio-Freischaltung zusätzlich über `touchend`/`click` inkl. stillem Puffer (iOS-Safari-Verhalten).
+
+### Entfernt / Sicherheit
+- `window.__DD__` ist im öffentlichen Produktionsbuild **nicht mehr enthalten** (nur Dev-Server und
+  Test-Build). Der FPS-Overlay bleibt über die Einstellungen zugänglich.
+
 ## [0.1.0-alpha] – 2026-12-12 – Phase 01: Foundation & Core Gameplay
 ### Hinzugefügt
 - Projektgrundlage: TypeScript 5, Three.js r187, Vite 8, Vitest 5, Playwright 1.63

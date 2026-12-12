@@ -16,8 +16,12 @@ export class PerfMonitor {
   /** Set when scale changed; consumer applies new pixel ratio and clears it. */
   dirty = false;
 
+  /** last frame time in ms (instantaneous FPS = 1000 / lastFrameMs) */
+  lastFrameMs = 0;
+
   addFrame(dtSec: number): void {
     if (dtSec <= 0 || dtSec > 0.5) return; // ignore pauses / tab switches
+    this.lastFrameMs = dtSec * 1000;
     this.samples[this.idx] = dtSec;
     this.idx = (this.idx + 1) % this.samples.length;
     this.count = Math.min(this.count + 1, this.samples.length);

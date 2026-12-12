@@ -8,7 +8,7 @@
 | 3D | **Three.js r187** (WebGL2, Fallback WebGL1) | Reif, MIT-Lizenz, große Community, keine Engine-Lizenzkosten, läuft in Safari |
 | Build | **Vite 8** | Schnelle Dev-Builds, statischer Output, `base: './'` → direkt GitHub-Pages-tauglich |
 | Unit-Tests | **Vitest 5** (Node) | Gleiche Toolchain wie Vite, testet die komplette Simulation headless |
-| Browser-Tests | **Playwright 1.63** (Chromium) | In der Umgebung vorinstalliert; Device-Emulation + CDP-Touch für Multitouch |
+| Browser-Tests | **Playwright 1.63** (Chromium + WebKit) | Chromium vorinstalliert, WebKit nachinstalliert; Device-Emulation + CDP-Touch für Multitouch |
 | UI | **HTML/CSS-Overlay** | Scharfe Schrift auf allen DPIs, Safe Areas über `env()`, kein UI-Framework nötig |
 | Audio | **WebAudio, prozedural** | Keine Audiodateien/Lizenzen, sehr klein |
 
@@ -141,10 +141,22 @@ schrittweise (bis 0,6), erhöht sie bei Reserve wieder (Hysterese).
 - Speicherung über `localStorage` mit Validierung; Ausfälle (Safari Private Mode, Quota) werden
   abgefangen.
 
-### Debug-/Test-Schnittstelle
-`window.__DD__` zeigt auf die `Game`-Instanz (nur Einzelspieler, keine Geheimnisse). Die Browser-Tests
-nutzen sie für Zustandsabfragen sowie `session.debugSpawn()` / `debugKillPlayer()`.
-F3 bzw. „Show FPS“ blendet FPS, Frame-Zeiten, Draw Calls, Dreiecke und Render-Skalierung ein.
+### Debug-/Test-Schnittstelle und Builds
+| Build | Befehl | Ausgabe | `window.__DD__` |
+|---|---|---|---|
+| Öffentlich (GitHub Pages) | `npm run build` | `dist/` | **nein** (statisch entfernt, geprüft durch `npm run check:public`) |
+| Browser-Tests | `npm run build:e2e` (`--mode e2e`, `.env.e2e`) | `dist-e2e/` | ja |
+| Entwicklung | `npm run dev` | – | ja |
+
+`window.__DD__` zeigt auf die `Game`-Instanz; die Browser-Tests nutzen sie für Zustandsabfragen sowie
+`session.debugSpawn()` / `debugKillPlayer()`. Spieler erreichen ohne Hook: F3 bzw. „Show FPS“
+(Overlay) und **Einstellungen → DIAGNOSTICS** (`perf/Diagnostics.ts`, rein lokaler Bericht mit
+Kopierfunktion, keine Telemetrie).
+
+### Test-Infrastruktur
+`scripts/serve-static.mjs` (abhängigkeitsfreier Static-Server) liefert `dist-e2e/` auf :4173 und den
+öffentlichen Build unter `/dead-district/` auf :4174 – identisch zur GitHub-Pages-Struktur.
+Playwright-Projekte: `chromium-*`, `emulated-*` (Chromium-Geräteemulation), `webkit-*` (Playwright-WebKit).
 
 ## 5. Erweiterungspunkte
 | Vorhaben | Ort |

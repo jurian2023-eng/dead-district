@@ -44,6 +44,10 @@ export class SaveSystem {
     this.data = this.load();
   }
 
+  get available(): boolean {
+    return this.storage !== null;
+  }
+
   load(): SaveData {
     const d = defaultSave();
     let raw: string | null = null;

@@ -78,7 +78,19 @@
           <label class="row">Sound <input type="checkbox" id="set-sound" /></label>
           <label class="row">Show FPS <input type="checkbox" id="set-fps" /></label>
           <p class="note">Switching to/from "Low" fully applies after reload.</p>
+          <button class="btn" id="btn-diag">DIAGNOSTICS</button>
           <button class="btn primary" id="btn-settings-back">BACK</button>
+        </div>
+      </section>
+
+      <section id="diag" class="screen hidden">
+        <div class="panel diag-panel">
+          <h2>DIAGNOSTICS</h2>
+          <pre id="diag-text"></pre>
+          <p class="note">Shown and copied locally only – nothing is sent anywhere. For gameplay values open this from the pause menu during a round.</p>
+          <button class="btn primary" id="btn-diag-copy">COPY REPORT</button>
+          <span class="note" id="diag-copied"></span>
+          <button class="btn" id="btn-diag-back">BACK</button>
         </div>
       </section>
 

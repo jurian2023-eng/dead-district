@@ -4,8 +4,8 @@ import { lerp } from '../core/math';
 import { DEATH_DURATION } from '../entities/EnemyManager';
 import type { MaterialLibrary } from './materials';
 
-const SKIN = [0x7c8a6a, 0x8a8f78, 0x6f7a62, 0x9a8f7c].map((c) => new THREE.Color(c));
-const SHIRT = [0x4a2a2a, 0x2f3c4a, 0x5a5348, 0x3a4a33].map((c) => new THREE.Color(c));
+const SKIN = [0x95a67c, 0xa2a88c, 0x87957a, 0xb0a48c].map((c) => new THREE.Color(c));
+const SHIRT = [0x6a3030, 0x3c4e62, 0x6e6656, 0x4a5e3e].map((c) => new THREE.Color(c));
 const PANTS = [0x2a2a30, 0x3a3226, 0x1f2a36, 0x33302c].map((c) => new THREE.Color(c));
 const FLASH = new THREE.Color(1.6, 0.9, 0.85);
 
@@ -37,7 +37,8 @@ export class ZombieRenderer {
   private c = new THREE.Color();
 
   constructor(readonly capacity: number, lib: MaterialLibrary, castShadows: boolean) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    // faint emissive keeps the horde readable outside the flashlight cone on small/dark screens
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, emissive: 0x1c2218 });
     const mk = (geo: THREE.BufferGeometry, palette: THREE.Color[]) => {
       const m = new THREE.InstancedMesh(geo, mat, capacity);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
